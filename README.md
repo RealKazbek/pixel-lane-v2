@@ -26,7 +26,7 @@ pip install -r requirements-analysis.txt
 python scripts/run_pipeline.py --download-video
 ```
 
-About 2 minutes on an Apple M-series laptop (`--device mps`). It downloads the CC BY-SA 4.0 test video (~82 MB) and YOLO weights (~5 MB) on the first run, then:
+About 2–5 minutes on an Apple M-series laptop (`--device mps`); the first run is slower. It downloads the CC BY-SA 4.0 test video (~82 MB) and YOLO weights (~5 MB) on the first run, then:
 
 1. detects, tracks and counts vehicles → `outputs/tracks.mp4`, `outputs/counts.json`, `outputs/counts_review.mp4`;
 2. compares the count with a manual count → `outputs/evaluation.json`;
