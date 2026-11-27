@@ -1,0 +1,5 @@
+# Analysis services: Vision, Controller, Simulation (Python 3.12).
+# The API has its own requirements in services/api/requirements.txt.
+-r services/vision/requirements.txt
+-r services/controller/requirements.txt
+-r services/simulation/requirements.txt
