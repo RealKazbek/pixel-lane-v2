@@ -21,7 +21,7 @@ import csv
 import json
 import math
 import sys
-from collections import defaultdict
+from collections import defaultdict, deque
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable
@@ -29,6 +29,7 @@ from typing import Iterable
 ALLOWED_DIRECTIONS = ("north", "south", "east", "west")
 DEFAULT_MIN_TRACK_FRAMES = 3
 DEFAULT_QUEUE_MAX_SPEED = 15.0  # px/s — бұдан баяу машина «тұр» деп есептеледі
+SPEED_WINDOW_FRAMES = 10        # санау кезіндегі жылдамдық осынша соңғы кадр бойынша
 
 Point = tuple[float, float]
 
@@ -111,6 +112,7 @@ class CountingConfig:
     window_start_s: float = 0.0
     window_end_s: float | None = None
     min_track_frames: int = DEFAULT_MIN_TRACK_FRAMES
+    min_speed_px_s: float = 0.0  # 0 = сүзгі өшірулі
     recording_start: str | None = None  # видео басталған нақты уақыт (ISO), белгісіз болса None
 
 
@@ -169,6 +171,7 @@ def load_config(data: dict) -> CountingConfig:
         window_start_s=start,
         window_end_s=float(end) if end is not None else None,
         min_track_frames=int(counting.get("min_track_frames", DEFAULT_MIN_TRACK_FRAMES)),
+        min_speed_px_s=float(counting.get("min_speed_px_s", 0.0)),
         recording_start=data.get("recording_start"),
     )
 
@@ -201,26 +204,41 @@ class LineCounter:
 
     Расталған кесу = (1) трек кемінде min_track_frames кадр көрінген,
     (2) алдыңғы және қазіргі центрлер арасындағы кесінді санау сызығын
-    қияды, (3) қозғалыс бағыты сызықтың direction-ына сәйкес.
+    қияды, (3) қозғалыс бағыты сызықтың direction-ына сәйкес,
+    (4) соңғы кадрлардағы жылдамдық min_speed_px_s-тан кем емес.
     ByteTrack ID-ді қайта пайдаланбайды, сондықтан «саналған» жиын бүкіл
     өңдеу бойы сақталады — интервал шекарасында да қайта саналмайды.
     """
 
-    def __init__(self, lines: list[CountingLine], min_track_frames: int = DEFAULT_MIN_TRACK_FRAMES):
+    def __init__(self, lines: list[CountingLine], min_track_frames: int = DEFAULT_MIN_TRACK_FRAMES,
+                 min_speed_px_s: float = 0.0):
         self.lines = lines
         self.min_track_frames = min_track_frames
-        self.last_center: dict[int, Point] = {}
+        self.min_speed_px_s = min_speed_px_s
+        self.history: dict[int, deque] = defaultdict(lambda: deque(maxlen=SPEED_WINDOW_FRAMES))
         self.frames_seen: dict[int, int] = defaultdict(int)
         self.counted: dict[str, set[int]] = {line.name: set() for line in lines}
+
+    def speed(self, track_id: int) -> float:
+        """Соңғы бірнеше кадрдағы орташа жылдамдық, px/s."""
+        h = self.history[track_id]
+        if len(h) < 2 or h[-1][0] <= h[0][0]:
+            return 0.0
+        return math.dist(h[0][1], h[-1][1]) / (h[-1][0] - h[0][0])
 
     def update(self, points: Iterable[TrackPoint]) -> list[CountEvent]:
         events = []
         for p in points:
             cur = (p.cx, p.cy)
-            prev = self.last_center.get(p.track_id)
+            history = self.history[p.track_id]
+            prev = history[-1][1] if history else None
+            history.append((p.time_s, cur))
             self.frames_seen[p.track_id] += 1
-            self.last_center[p.track_id] = cur
             if prev is None or self.frames_seen[p.track_id] < self.min_track_frames:
+                continue
+            # Камера сәл бұрылғанда тұрған машина да кадрда «жылжиды»; мұндай
+            # баяу ығысу санау сызығын кессе де, машина өтті деп есептелмейді.
+            if self.min_speed_px_s and self.speed(p.track_id) < self.min_speed_px_s:
                 continue
             for line in self.lines:
                 if p.track_id in self.counted[line.name]:
@@ -273,7 +291,7 @@ def count_tracks(points: Iterable[TrackPoint], config: CountingConfig,
     қаралады; соңғы толық емес интервал да шығарылады (interval_seconds
     өрісінде нақты ұзақтығы көрсетіледі).
     """
-    counter = LineCounter(config.lines, config.min_track_frames)
+    counter = LineCounter(config.lines, config.min_track_frames, config.min_speed_px_s)
     queues = QueueEstimator(config.queue_zones)
     start, end, step = config.window_start_s, config.window_end_s, config.interval_seconds
 

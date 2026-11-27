@@ -215,3 +215,31 @@ def test_review_overlay_draws_lines_and_zones():
     frame = np.zeros((300, 300, 3), np.uint8)
     draw_config(frame, load_config(raw))
     assert frame.sum() > 0
+
+
+def test_slow_drift_from_camera_pan_is_not_counted():
+    """Тұрған машина камера бұрылғанда сызықты баяу «кесіп өтеді» — саналмауы керек."""
+    line = CountingLine("east", (100, 0), (100, 200), direction=(-1, 0))
+    drifting = track(1, [110, 107, 104, 101, 98, 95])   # 30 px/s (FPS=10)
+    driving = track(2, [160, 130, 100, 70], start_frame=10)  # 300 px/s
+    counter = LineCounter([line], min_track_frames=1, min_speed_px_s=120)
+    events = []
+    for frame in sorted({p.frame for p in drifting + driving}):
+        events += counter.update([p for p in drifting + driving if p.frame == frame])
+    assert [e.track_id for e in events] == [2]
+
+
+def test_speed_filter_disabled_by_default():
+    assert len(run(track(1, [99, 101]))) == 1
+
+
+def test_evaluate_counts_tp_fp_fn():
+    from evaluate import match
+
+    truth = [{"direction": "west", "time_s": "10.0"}, {"direction": "west", "time_s": "20.0"}]
+    events = [{"direction": "west", "time_s": "10.3", "track_id": "1"},   # TP
+              {"direction": "east", "time_s": "20.0", "track_id": "2"},   # басқа бағыт → FP
+              {"direction": "west", "time_s": "30.0", "track_id": "3"}]   # FP
+    r = match(truth, events, tolerance_s=0.5)
+    assert r["total"] == {"manual": 2, "program": 3, "tp": 1, "fp": 2, "fn": 1,
+                          "precision": 0.333, "recall": 0.5}

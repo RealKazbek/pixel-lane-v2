@@ -10,6 +10,7 @@
     "interval_seconds": 30,
     "time_window_s": {"start": 17, "end": 47},
     "min_track_frames": 3,
+    "min_speed_px_s": 120,
     "lines": {
       "west": {"p1": [1000, 520], "p2": [1000, 900], "direction": [1, 0]},
       "east": {"p1": [1400, 480], "p2": [1400, 600], "direction": [-1, 0]}
