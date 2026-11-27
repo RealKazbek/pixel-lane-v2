@@ -1,1 +1,24 @@
 .env
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Heavy data: videos, model weights, outputs
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.pt
+*.onnx
+data/
+outputs/
+
+# SUMO logs and temp files
+*.log
+services/simulation/results/
+
+# OS
+.DS_Store
