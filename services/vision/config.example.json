@@ -1,0 +1,25 @@
+{
+  "intersection_id": "intersection_001",
+  "source": "intersection_pie_ix_sherbrooke.webm",
+  "recording_start": null,
+  "model": "models/yolo11n.pt",
+  "confidence": 0.35,
+  "tracker": "bytetrack.yaml",
+  "vehicle_classes": ["car", "motorcycle", "bus", "truck"],
+  "counting": {
+    "interval_seconds": 30,
+    "time_window_s": {"start": 17, "end": 47},
+    "min_track_frames": 3,
+    "min_speed_px_s": 120,
+    "lines": {
+      "west": {"p1": [1000, 520], "p2": [1000, 900], "direction": [1, 0]},
+      "east": {"p1": [1400, 480], "p2": [1400, 600], "direction": [-1, 0]}
+    },
+    "queue_zones": {
+      "west": {
+        "polygon": [[140, 520], [640, 520], [640, 620], [140, 620]],
+        "max_speed_px_s": 15
+      }
+    }
+  }
+}
