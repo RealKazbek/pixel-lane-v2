@@ -28,7 +28,7 @@ from adaptive import allocate_greens, calculate_signal_plan  # noqa: E402
 from fixed import fixed_signal_plan  # noqa: E402
 from phases import load_config  # noqa: E402
 from metrics import parse_tripinfo, trip_metrics  # noqa: E402
-from scenarios import APPROACHES, SCENARIOS, write_routes  # noqa: E402
+from scenarios import APPROACHES, SCENARIOS, TURN_SHARES, write_routes  # noqa: E402
 
 NETWORK = HERE / "networks" / "intersection.net.xml"
 CONTROLLER_CONFIG = HERE.parent / "controller" / "config.example.json"
@@ -213,6 +213,12 @@ def run_simulation(scenario_id: str, mode: str, seed: int, simulation_seconds: i
 
     result = {
         "scenario_id": scenario_id,
+        "scenario": {
+            "label": SCENARIOS[scenario_id]["label"],
+            "flows_veh_h": dict(SCENARIOS[scenario_id]["flows"]),
+            "turn_shares": dict(TURN_SHARES),
+            "network": NETWORK.name,
+        },
         "mode": mode,
         "seed": seed,
         "simulation_seconds": simulation_seconds,
