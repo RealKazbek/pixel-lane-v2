@@ -1,0 +1,19 @@
+{
+  "intersection_id": "intersection_001",
+  "phases": [
+    {"id": "north_south", "approaches": ["north", "south"]},
+    {"id": "east_west", "approaches": ["east", "west"]}
+  ],
+  "conflicts": [
+    ["north", "east"], ["north", "west"],
+    ["south", "east"], ["south", "west"]
+  ],
+  "timing": {
+    "cycle_seconds": 90,
+    "yellow_seconds": 3,
+    "all_red_seconds": 2,
+    "min_green_seconds": 15,
+    "max_green_seconds": 60,
+    "max_red_seconds": 80
+  }
+}
