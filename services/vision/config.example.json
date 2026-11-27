@@ -1,0 +1,7 @@
+{
+  "intersection_id": "intersection_001",
+  "model": "models/yolo11n.pt",
+  "confidence": 0.35,
+  "vehicle_classes": ["car", "motorcycle", "bus", "truck"],
+  "interval_seconds": 60
+}
