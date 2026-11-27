@@ -57,6 +57,32 @@ def step(title: str, args: list[str], log: list[dict]) -> str:
     return output
 
 
+def download_video(video: Path) -> None:
+    """Тест видеосын бөлшектеп жүктейді: прогресс көрсетеді, үзілсе жартылай файл қалмайды."""
+    print(f"Видео жүктелуде: {VIDEO_URL}", flush=True)
+    video.parent.mkdir(parents=True, exist_ok=True)
+    partial = video.with_suffix(video.suffix + ".part")
+    req = urllib.request.Request(VIDEO_URL, headers={
+        "User-Agent": "pixel-lane-v2-demo/1.0 (graduation project; python-urllib)"})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp, open(partial, "wb") as f:
+            total = int(resp.headers.get("Content-Length") or 0)
+            done, last_report = 0, 0.0
+            while chunk := resp.read(1 << 20):
+                f.write(chunk)
+                done += len(chunk)
+                if time.perf_counter() - last_report > 5:
+                    pct = f" ({done * 100 // total} %)" if total else ""
+                    print(f"  {done / 1e6:.1f} МБ{pct}", flush=True)
+                    last_report = time.perf_counter()
+        partial.replace(video)
+    except (OSError, ValueError) as err:
+        partial.unlink(missing_ok=True)
+        raise StepFailed(f"Видеоны жүктеу мүмкін болмады: {err}\n"
+                         f"Қолмен жүктеп, {video} жолына сақтаңыз:\n  curl -L -o {video} \"{VIDEO_URL}\"")
+    print(f"✓ {video.stat().st_size / 1e6:.1f} МБ", flush=True)
+
+
 def read_json(path: Path):
     return json.loads(path.read_text())
 
@@ -161,11 +187,7 @@ def main(argv: list[str] | None = None) -> int:
             if not args.download_video:
                 raise StepFailed(f"Видео табылмады: {video}\n"
                                  "Жүктеу үшін: python scripts/run_pipeline.py --download-video")
-            print(f"Видео жүктелуде: {VIDEO_URL}", flush=True)
-            video.parent.mkdir(parents=True, exist_ok=True)
-            req = urllib.request.Request(VIDEO_URL, headers={"User-Agent": "pixel-lane-demo/1.0"})
-            with urllib.request.urlopen(req) as resp, open(video, "wb") as f:
-                f.write(resp.read())
+            download_video(video)
 
         rel_video = str(video.relative_to(ROOT)) if video.is_relative_to(ROOT) else str(video)
         device = ["--device", args.device] if args.device else []
