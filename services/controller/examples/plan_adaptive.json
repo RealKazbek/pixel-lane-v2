@@ -1,0 +1,31 @@
+{
+  "intersection_id": "intersection_001",
+  "mode": "adaptive",
+  "cycle_seconds": 90,
+  "phases": [
+    {
+      "id": "north_south",
+      "approaches": [
+        "north",
+        "south"
+      ],
+      "green_seconds": 33,
+      "yellow_seconds": 3,
+      "all_red_seconds": 2
+    },
+    {
+      "id": "east_west",
+      "approaches": [
+        "east",
+        "west"
+      ],
+      "green_seconds": 47,
+      "yellow_seconds": 3,
+      "all_red_seconds": 2
+    }
+  ],
+  "phase_load_veh_h": {
+    "north_south": 1440.0,
+    "east_west": 2100.0
+  }
+}

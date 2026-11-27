@@ -1,0 +1,13 @@
+{
+  "intersection_id": "intersection_001",
+  "interval_seconds": 60,
+  "vehicle_counts": {
+    "north": 24,
+    "south": 18,
+    "east": 35,
+    "west": 12
+  },
+  "total_vehicles": 89,
+  "timestamp": "2026-11-23T08:00:00Z",
+  "source": "TZ example (illustrative numbers)"
+}

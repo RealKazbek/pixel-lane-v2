@@ -1,0 +1,27 @@
+{
+  "intersection_id": "intersection_001",
+  "mode": "fixed",
+  "cycle_seconds": 90,
+  "phases": [
+    {
+      "id": "north_south",
+      "approaches": [
+        "north",
+        "south"
+      ],
+      "green_seconds": 40,
+      "yellow_seconds": 3,
+      "all_red_seconds": 2
+    },
+    {
+      "id": "east_west",
+      "approaches": [
+        "east",
+        "west"
+      ],
+      "green_seconds": 40,
+      "yellow_seconds": 3,
+      "all_red_seconds": 2
+    }
+  ]
+}
