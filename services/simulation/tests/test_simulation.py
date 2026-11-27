@@ -166,3 +166,38 @@ def test_same_seed_is_reproducible(tmp_path):
     a = run_simulation("S1_low", "fixed", seed=3, simulation_seconds=200, out_dir=tmp_path / "a")
     b = run_simulation("S1_low", "fixed", seed=3, simulation_seconds=200, out_dir=tmp_path / "b")
     assert a["metrics"] == b["metrics"]
+
+
+# --- бапталған тұрақты baseline
+
+def _controller_config():
+    from runner import CONTROLLER_CONFIG
+    return json.loads(CONTROLLER_CONFIG.read_text())
+
+
+def test_tuned_fixed_follows_average_demand_and_is_safe():
+    from fixed import fixed_signal_plan
+    from phases import check_plan_safety, load_config
+    from runner import tuned_fixed_config
+
+    for scenario in SCENARIOS:
+        tuned = tuned_fixed_config(_controller_config(), scenario)
+        plan = fixed_signal_plan(tuned)
+        greens = {p["id"]: p["green_seconds"] for p in plan["phases"]}
+        assert greens["north_south"] > greens["east_west"]   # NS сұранысы жоғары
+        assert check_plan_safety(plan, load_config(tuned)) == []
+
+
+def test_tuned_fixed_does_not_change_original_config():
+    from runner import tuned_fixed_config
+
+    original = _controller_config()
+    tuned_fixed_config(original, "S3_high")
+    assert "fixed_green_seconds" not in original["timing"]
+
+
+def test_compare_against_named_baseline():
+    runs = [_run("S1", "fixed_tuned", 1, 20.0, 100), _run("S1", "adaptive", 1, 22.0, 100)]
+    c = compare(summarize_runs(runs), "fixed_tuned")[0]
+    assert (c["baseline"], c["candidate"]) == ("fixed_tuned", "adaptive")
+    assert c["average_waiting_time_s_change_pct"] == 10.0

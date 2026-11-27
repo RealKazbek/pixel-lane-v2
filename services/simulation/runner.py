@@ -24,8 +24,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "controller"))
 
-from adaptive import calculate_signal_plan  # noqa: E402
+from adaptive import allocate_greens, calculate_signal_plan  # noqa: E402
 from fixed import fixed_signal_plan  # noqa: E402
+from phases import load_config  # noqa: E402
 from metrics import parse_tripinfo, trip_metrics  # noqa: E402
 from scenarios import APPROACHES, SCENARIOS, write_routes  # noqa: E402
 
@@ -33,7 +34,27 @@ NETWORK = HERE / "networks" / "intersection.net.xml"
 CONTROLLER_CONFIG = HERE.parent / "controller" / "config.example.json"
 RESULTS = HERE / "results"
 TLS_ID = "C"
-MODES = ("fixed", "adaptive")
+# fixed       — жасыл тең бөлінген тұрақты жоспар (қарапайым baseline);
+# fixed_tuned — сценарийдің орташа сұранысына бір рет бапталған тұрақты жоспар
+#               (Webster идеясы: критикалық ағынға пропорционал бөлу);
+# adaptive    — әр цикл сайын детектор деректерімен қайта есептелетін жоспар.
+MODES = ("fixed", "fixed_tuned", "adaptive")
+
+
+def tuned_fixed_config(config: dict, scenario_id: str) -> dict:
+    """Сценарийдің орташа сұранысына бапталған тұрақты жоспар конфигурациясы.
+
+    Adaptive алгоритмімен бірдей бөлу ережесі қолданылады, бірақ бір рет,
+    сценарийдің белгілі орташа ағыны (veh/h) бойынша — циклдан циклға өзгермейді.
+    Бұл тұрақты жоспарды тарихи санау деректерімен баптаудың идеалды жағдайы.
+    """
+    cfg = load_config(config)
+    flows = SCENARIOS[scenario_id]["flows"]
+    loads = {p.id: float(max(flows[a] for a in p.approaches)) for p in cfg.phases}
+    tuned = json.loads(json.dumps(config))
+    tuned["timing"]["fixed_green_seconds"] = allocate_greens(loads, cfg)
+    load_config(tuned)  # қауіпсіздік шектерін қайта тексеру
+    return tuned
 
 
 # ---------------------------------------------------------------- сигнал күйлері
@@ -104,6 +125,8 @@ def run_simulation(scenario_id: str, mode: str, seed: int, simulation_seconds: i
     import traci
 
     config = controller_config or json.loads(CONTROLLER_CONFIG.read_text())
+    if mode == "fixed_tuned":
+        config = tuned_fixed_config(config, scenario_id)
     run_id = f"{scenario_id}_{mode}_seed{seed}"
     out_dir = Path(out_dir or RESULTS / "runs") / run_id
     out_dir.mkdir(parents=True, exist_ok=True)

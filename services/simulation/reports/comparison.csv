@@ -1,4 +1,7 @@
-scenario_id,average_waiting_time_s_change_pct,average_travel_time_s_change_pct,average_queue_length_vehicles_change_pct,throughput_vehicles_change_pct,average_speed_mps_change_pct
-S1_low,-8.3,-2.2,-8.7,0.2,2.2
-S2_medium,-9.0,-2.8,-9.0,0.2,2.8
-S3_high,-50.6,-23.0,-54.7,2.4,15.2
+scenario_id,baseline,candidate,average_waiting_time_s_change_pct,average_travel_time_s_change_pct,average_queue_length_vehicles_change_pct,throughput_vehicles_change_pct,average_speed_mps_change_pct
+S1_low,fixed,adaptive,-8.3,-2.2,-8.7,0.2,2.2
+S2_medium,fixed,adaptive,-9.0,-2.8,-9.0,0.2,2.8
+S3_high,fixed,adaptive,-50.6,-23.0,-54.7,2.4,15.2
+S1_low,fixed_tuned,adaptive,5.2,1.1,6.1,-0.4,-1.0
+S2_medium,fixed_tuned,adaptive,4.8,1.2,5.2,-0.0,-1.0
+S3_high,fixed_tuned,adaptive,6.3,1.9,7.5,-0.2,-1.4

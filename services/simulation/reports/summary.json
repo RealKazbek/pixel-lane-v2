@@ -7,6 +7,11 @@
     4,
     5
   ],
+  "modes": [
+    "fixed",
+    "fixed_tuned",
+    "adaptive"
+  ],
   "failed": [],
   "summary": [
     {
@@ -58,6 +63,32 @@
       "average_speed_mps_std": 0.06,
       "vehicles_in_network_at_end": 12.8,
       "vehicles_in_network_at_end_std": 2.86,
+      "teleports": 0.0,
+      "teleports_std": 0.0
+    },
+    {
+      "scenario_id": "S1_low",
+      "mode": "fixed_tuned",
+      "runs": 5,
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "average_waiting_time_s": 11.09,
+      "average_waiting_time_s_std": 0.36,
+      "average_travel_time_s": 62.06,
+      "average_travel_time_s_std": 0.53,
+      "average_queue_length_vehicles": 2.47,
+      "average_queue_length_vehicles_std": 0.07,
+      "throughput_vehicles": 398.0,
+      "throughput_vehicles_std": 22.96,
+      "average_speed_mps": 10.24,
+      "average_speed_mps_std": 0.1,
+      "vehicles_in_network_at_end": 10.6,
+      "vehicles_in_network_at_end_std": 2.61,
       "teleports": 0.0,
       "teleports_std": 0.0
     },
@@ -114,6 +145,32 @@
       "teleports_std": 0.0
     },
     {
+      "scenario_id": "S2_medium",
+      "mode": "fixed_tuned",
+      "runs": 5,
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "average_waiting_time_s": 12.33,
+      "average_waiting_time_s_std": 0.54,
+      "average_travel_time_s": 64.31,
+      "average_travel_time_s_std": 0.82,
+      "average_queue_length_vehicles": 5.4,
+      "average_queue_length_vehicles_std": 0.4,
+      "throughput_vehicles": 796.8,
+      "throughput_vehicles_std": 28.79,
+      "average_speed_mps": 9.89,
+      "average_speed_mps_std": 0.12,
+      "vehicles_in_network_at_end": 22.2,
+      "vehicles_in_network_at_end_std": 4.15,
+      "teleports": 0.0,
+      "teleports_std": 0.0
+    },
+    {
       "scenario_id": "S3_high",
       "mode": "adaptive",
       "runs": 5,
@@ -164,11 +221,39 @@
       "vehicles_in_network_at_end_std": 15.78,
       "teleports": 0.0,
       "teleports_std": 0.0
+    },
+    {
+      "scenario_id": "S3_high",
+      "mode": "fixed_tuned",
+      "runs": 5,
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "average_waiting_time_s": 14.66,
+      "average_waiting_time_s_std": 1.17,
+      "average_travel_time_s": 68.29,
+      "average_travel_time_s_std": 1.64,
+      "average_queue_length_vehicles": 9.89,
+      "average_queue_length_vehicles_std": 1.01,
+      "throughput_vehicles": 1242.4,
+      "throughput_vehicles_std": 43.17,
+      "average_speed_mps": 9.39,
+      "average_speed_mps_std": 0.17,
+      "vehicles_in_network_at_end": 43.4,
+      "vehicles_in_network_at_end_std": 6.8,
+      "teleports": 0.0,
+      "teleports_std": 0.0
     }
   ],
-  "adaptive_vs_fixed": [
+  "comparison": [
     {
       "scenario_id": "S1_low",
+      "baseline": "fixed",
+      "candidate": "adaptive",
       "average_waiting_time_s_change_pct": -8.3,
       "average_travel_time_s_change_pct": -2.2,
       "average_queue_length_vehicles_change_pct": -8.7,
@@ -177,6 +262,8 @@
     },
     {
       "scenario_id": "S2_medium",
+      "baseline": "fixed",
+      "candidate": "adaptive",
       "average_waiting_time_s_change_pct": -9.0,
       "average_travel_time_s_change_pct": -2.8,
       "average_queue_length_vehicles_change_pct": -9.0,
@@ -185,11 +272,43 @@
     },
     {
       "scenario_id": "S3_high",
+      "baseline": "fixed",
+      "candidate": "adaptive",
       "average_waiting_time_s_change_pct": -50.6,
       "average_travel_time_s_change_pct": -23.0,
       "average_queue_length_vehicles_change_pct": -54.7,
       "throughput_vehicles_change_pct": 2.4,
       "average_speed_mps_change_pct": 15.2
+    },
+    {
+      "scenario_id": "S1_low",
+      "baseline": "fixed_tuned",
+      "candidate": "adaptive",
+      "average_waiting_time_s_change_pct": 5.2,
+      "average_travel_time_s_change_pct": 1.1,
+      "average_queue_length_vehicles_change_pct": 6.1,
+      "throughput_vehicles_change_pct": -0.4,
+      "average_speed_mps_change_pct": -1.0
+    },
+    {
+      "scenario_id": "S2_medium",
+      "baseline": "fixed_tuned",
+      "candidate": "adaptive",
+      "average_waiting_time_s_change_pct": 4.8,
+      "average_travel_time_s_change_pct": 1.2,
+      "average_queue_length_vehicles_change_pct": 5.2,
+      "throughput_vehicles_change_pct": -0.0,
+      "average_speed_mps_change_pct": -1.0
+    },
+    {
+      "scenario_id": "S3_high",
+      "baseline": "fixed_tuned",
+      "candidate": "adaptive",
+      "average_waiting_time_s_change_pct": 6.3,
+      "average_travel_time_s_change_pct": 1.9,
+      "average_queue_length_vehicles_change_pct": 7.5,
+      "throughput_vehicles_change_pct": -0.2,
+      "average_speed_mps_change_pct": -1.4
     }
   ]
 }

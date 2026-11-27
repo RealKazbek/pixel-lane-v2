@@ -1,7 +1,7 @@
-"""C3. Эксперимент: S1–S3 × {fixed, adaptive} × бірнеше seed.
+"""C3. Эксперимент: S1–S3 × {fixed, fixed_tuned, adaptive} × бірнеше seed.
 
-Әр жұп (fixed, adaptive) бірдей seed-пен іске қосылады, яғни көліктердің шығу
-уақыттары бірдей; тек бағдаршам алгоритмі өзгереді.
+Бір seed ішінде барлық режимдер бірдей seed-пен іске қосылады, яғни
+көліктердің шығу уақыттары бірдей; тек бағдаршам алгоритмі өзгереді.
 
 Іске қосу (репозиторий түбірінен):
     python services/simulation/experiments.py --seeds 1 2 3 4 5
@@ -54,13 +54,13 @@ def draw_charts(summary: list[dict], out_dir: Path) -> list[Path]:
 
     scenarios = sorted({r["scenario_id"] for r in summary})
     by = {(r["scenario_id"], r["mode"]): r for r in summary}
-    colors = {"fixed": "#8a8f98", "adaptive": "#2f6fdf"}
+    colors = {"fixed": "#b4b8bf", "fixed_tuned": "#6b7280", "adaptive": "#2f6fdf"}
     paths = []
     for key, title in CHART_METRICS.items():
-        fig, ax = plt.subplots(figsize=(7, 4))
-        width = 0.38
+        fig, ax = plt.subplots(figsize=(8, 4.2))
+        width = 0.27
         for i, mode in enumerate(MODES):
-            xs = [j + (i - 0.5) * width for j in range(len(scenarios))]
+            xs = [j + (i - (len(MODES) - 1) / 2) * width for j in range(len(scenarios))]
             vals = [by[(s, mode)][key] or 0 for s in scenarios]
             errs = [by[(s, mode)][f"{key}_std"] or 0 for s in scenarios]
             bars = ax.bar(xs, vals, width, yerr=errs, capsize=4, label=mode, color=colors[mode])
@@ -105,11 +105,13 @@ def main(argv: list[str] | None = None) -> int:
                     print(f"[{len(runs) + len(failed)}/{total}] {label}: FAILED {err}")
 
     summary = summarize_runs(runs)
-    comparison = compare(summary)
+    # Adaptive екі baseline-мен салыстырылады: қарапайым және бапталған тұрақты жоспар.
+    comparison = compare(summary, "fixed") + compare(summary, "fixed_tuned")
     write_runs_csv(out_dir / "runs.csv", runs)
     (out_dir / "summary.json").write_text(json.dumps(
-        {"simulation_seconds": args.seconds, "seeds": args.seeds, "failed": failed,
-         "summary": summary, "adaptive_vs_fixed": comparison}, indent=2, ensure_ascii=False))
+        {"simulation_seconds": args.seconds, "seeds": args.seeds, "modes": list(MODES),
+         "failed": failed, "summary": summary, "comparison": comparison},
+        indent=2, ensure_ascii=False))
     with open(out_dir / "comparison.csv", "w", newline="") as f:
         if comparison:
             w = csv.DictWriter(f, fieldnames=list(comparison[0]))

@@ -79,15 +79,15 @@ def summarize_runs(runs: list[dict]) -> list[dict]:
     return summary
 
 
-def compare(summary: list[dict]) -> list[dict]:
-    """Әр сценарийде adaptive-тің fixed-ке қатысты өзгерісі (%)."""
+def compare(summary: list[dict], baseline: str = "fixed", candidate: str = "adaptive") -> list[dict]:
+    """Әр сценарийде candidate режимінің baseline-ға қатысты өзгерісі (%)."""
     by = {(r["scenario_id"], r["mode"]): r for r in summary}
     out = []
     for scenario in sorted({r["scenario_id"] for r in summary}):
-        f, a = by.get((scenario, "fixed")), by.get((scenario, "adaptive"))
+        f, a = by.get((scenario, baseline)), by.get((scenario, candidate))
         if not f or not a:
             continue
-        row = {"scenario_id": scenario}
+        row = {"scenario_id": scenario, "baseline": baseline, "candidate": candidate}
         for key in METRIC_KEYS:
             if f[key] in (None, 0) or a[key] is None:
                 row[f"{key}_change_pct"] = None
