@@ -1,0 +1,104 @@
+{
+  "almaty_single": {
+    "fixed": {
+      "wait_mean_ci": [
+        11.0152,
+        6.705,
+        14.7576
+      ],
+      "n_runs": 5
+    },
+    "max_pressure": {
+      "wait_mean_ci": [
+        13.2532,
+        9.6356,
+        17.3688
+      ],
+      "n_runs": 5
+    },
+    "pl_atc_v3": {
+      "wait_mean_ci": [
+        13.6282,
+        10.3476,
+        17.438
+      ],
+      "n_runs": 5
+    },
+    "pl_atc_v4": {
+      "wait_mean_ci": [
+        15.7644,
+        12.2688,
+        19.7166
+      ],
+      "n_runs": 5
+    }
+  },
+  "almaty_corridor": {
+    "fixed": {
+      "wait_mean_ci": [
+        14.5306,
+        13.223,
+        15.9564
+      ],
+      "n_runs": 5
+    },
+    "max_pressure": {
+      "wait_mean_ci": [
+        24.1506,
+        20.0252,
+        29.158
+      ],
+      "n_runs": 5
+    },
+    "pl_atc_v3": {
+      "wait_mean_ci": [
+        24.797,
+        19.8794,
+        30.4174
+      ],
+      "n_runs": 5
+    },
+    "pl_atc_v4": {
+      "wait_mean_ci": [
+        24.722,
+        19.891,
+        29.8068
+      ],
+      "n_runs": 5
+    }
+  },
+  "almaty_district": {
+    "fixed": {
+      "wait_mean_ci": [
+        57.68,
+        53.484,
+        62.352
+      ],
+      "n_runs": 5
+    },
+    "max_pressure": {
+      "wait_mean_ci": [
+        72.166,
+        64.312,
+        77.05
+      ],
+      "n_runs": 5
+    },
+    "pl_atc_v3": {
+      "wait_mean_ci": [
+        73.66,
+        65.25,
+        80.312
+      ],
+      "n_runs": 5
+    },
+    "pl_atc_v4": {
+      "wait_mean_ci": [
+        70.006,
+        63.71,
+        74.512
+      ],
+      "n_runs": 5
+    }
+  }
+}
