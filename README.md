@@ -46,7 +46,7 @@ Tests (101 in total):
 
 ### Results so far
 
-- **Vision** (test video, 17–47 s): 15 of 17 manually counted vehicles found, no false counts (precision 1.0, recall 0.88). The two misses were hidden by foreground traffic.
+- **Vision** (test video, 17–47 s): 17 of 19 manually counted vehicles found, no false counts (precision 1.0, recall 0.89). The two misses were hidden by foreground traffic. The manual count was made by an AI assistant and its first version mislabelled two real vehicles as false counts; it was corrected, and a human recount is still required (see the vision README).
 - **Simulation** (5 seeds, 30 min each): adaptive cuts waiting time by 8–51 % against an equal-split fixed plan, but with steady demand a fixed plan tuned to the known average demand is 5–6 % better than adaptive. Details and limits: [simulation README](services/simulation/README.md).
 
 ## Quick start (Docker)
