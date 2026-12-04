@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { Play, Pause, Square, Activity, Info, Maximize2, Minimize2, Layers, Compass } from "lucide-react";
+import { Play, Pause, Square, Activity, Info, Maximize2, Minimize2, Layers, Compass, RotateCcw } from "lucide-react";
 
 if (typeof window !== "undefined") {
   maplibregl.setWorkerUrl("/maplibre-gl-csp-worker.js");
@@ -11,7 +11,12 @@ if (typeof window !== "undefined") {
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 const WS_URL = API_URL.replace(/^http/, "ws");
-const BASEMAP_STYLE = "https://tiles.openfreemap.org/styles/dark";
+const LOCAL_STYLE: maplibregl.StyleSpecification = {
+  version: 8,
+  sources: {},
+  layers: [{ id: "bg", type: "background", paint: { "background-color": "#0b1020" } }],
+};
+const ONLINE_STYLE = "https://tiles.openfreemap.org/styles/dark";
 
 type PanelData = {
   active_vehicles: number;
@@ -36,12 +41,13 @@ export default function Home() {
   const [panels, setPanels] = useState<Record<string, PanelData>>({});
   const [selectedTls, setSelectedTls] = useState<string | null>(null);
   const [showVehicles, setShowVehicles] = useState(true);
-  const [showTls, setShowTls] = useState(true);
+  const [useOnlineBasemap, setUseOnlineBasemap] = useState(false);
   const [is3D, setIs3D] = useState(false);
 
   const leftRef = useRef<HTMLDivElement | null>(null);
   const rightRef = useRef<HTMLDivElement | null>(null);
   const mapsRef = useRef<Record<string, maplibregl.Map>>({});
+  const boundsRef = useRef<maplibregl.LngLatBounds | null>(null);
   const syncingRef = useRef(false);
 
   useEffect(() => {
@@ -55,35 +61,25 @@ export default function Home() {
           for (const c of f.geometry.coordinates || []) coords.push(c);
         }
         const bounds = coords.length
-          ? coords.reduce(
-              (b, c) => b.extend(c),
-              new maplibregl.LngLatBounds(coords[0], coords[0])
-            )
+          ? coords.reduce((b, c) => b.extend(c), new maplibregl.LngLatBounds(coords[0], coords[0]))
           : null;
+        boundsRef.current = bounds;
 
-        const initMap = (container: HTMLDivElement | null, key: string, otherKey: string) => {
-          if (!container) return;
-          if (mapsRef.current[key]) mapsRef.current[key].remove();
-          const m = new maplibregl.Map({
-            container,
-            style: BASEMAP_STYLE,
-            center: [76.942, 43.242],
-            zoom: 13,
-            pitch: is3D ? 45 : 0,
-          });
-          m.on("load", () => {
-            if (bounds) m.fitBounds(bounds, { padding: 36, duration: 0 });
+        const addSimLayers = (m: maplibregl.Map, key: string) => {
+          if (!m.getSource("roads")) {
             m.addSource("roads", { type: "geojson", data: geo.roads });
             m.addLayer({
               id: "roads-line",
               type: "line",
               source: "roads",
               paint: {
-                "line-color": key === "fixed" ? "#0ea5e9" : "#10b981",
-                "line-opacity": 0.65,
-                "line-width": ["interpolate", ["linear"], ["zoom"], 12, 1.5, 16, 4.5],
+                "line-color": key === "fixed" ? "#38bdf8" : "#34d399",
+                "line-opacity": 0.75,
+                "line-width": ["interpolate", ["linear"], ["zoom"], 12, 1.8, 16, 4.5],
               },
             });
+          }
+          if (!m.getSource("tls")) {
             m.addSource("tls", { type: "geojson", data: geo.tls });
             m.addLayer({
               id: "tls-pts",
@@ -91,35 +87,56 @@ export default function Home() {
               source: "tls",
               paint: {
                 "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 4, 16, 7],
-                "circle-color": "#38bdf8",
+                "circle-color": "#fbbf24",
                 "circle-stroke-width": 1.5,
                 "circle-stroke-color": "#0f172a",
               },
             });
+          }
+          if (!m.getSource("vehicles")) {
             m.addSource("vehicles", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
             m.addLayer({
               id: "vehicles-pts",
               type: "circle",
               source: "vehicles",
               paint: {
-                "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 2.5, 16, 5.5],
+                "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 3, 16, 6],
                 "circle-color": ["interpolate", ["linear"], ["get", "speed"], 0, "#ef4444", 4, "#f97316", 8, "#eab308", 12, "#22c55e"],
                 "circle-stroke-width": 0.5,
                 "circle-stroke-color": "#090d16",
               },
             });
-            m.on("click", "tls-pts", (e: maplibregl.MapLayerMouseEvent) => {
-              const tid = e.features?.[0]?.properties?.tls_id;
-              if (tid) setSelectedTls(tid);
-            });
-            m.on("move", () => {
-              if (syncingRef.current) return;
-              const other = mapsRef.current[otherKey];
-              if (!other) return;
-              syncingRef.current = true;
-              other.jumpTo({ center: m.getCenter(), zoom: m.getZoom(), bearing: m.getBearing(), pitch: m.getPitch() });
-              syncingRef.current = false;
-            });
+          }
+        };
+
+        const initMap = (container: HTMLDivElement | null, key: string, otherKey: string) => {
+          if (!container) return;
+          if (mapsRef.current[key]) mapsRef.current[key].remove();
+          const m = new maplibregl.Map({
+            container,
+            style: useOnlineBasemap ? ONLINE_STYLE : LOCAL_STYLE,
+            center: [76.942, 43.242],
+            zoom: 13,
+            pitch: is3D ? 45 : 0,
+          });
+          m.on("error", () => {
+            if (useOnlineBasemap) setUseOnlineBasemap(false);
+          });
+          m.on("style.load", () => {
+            if (bounds) m.fitBounds(bounds, { padding: 36, duration: 0 });
+            addSimLayers(m, key);
+          });
+          m.on("click", "tls-pts", (e: maplibregl.MapLayerMouseEvent) => {
+            const tid = e.features?.[0]?.properties?.tls_id;
+            if (tid) setSelectedTls(tid);
+          });
+          m.on("move", () => {
+            if (syncingRef.current) return;
+            const other = mapsRef.current[otherKey];
+            if (!other) return;
+            syncingRef.current = true;
+            other.jumpTo({ center: m.getCenter(), zoom: m.getZoom(), bearing: m.getBearing(), pitch: m.getPitch() });
+            syncingRef.current = false;
           });
           mapsRef.current[key] = m;
         };
@@ -131,14 +148,13 @@ export default function Home() {
     return () => {
       cancelled = true;
     };
-  }, [network, mode, viewMode, is3D]);
+  }, [network, mode, viewMode, is3D, useOnlineBasemap]);
 
   useEffect(() => {
     Object.values(mapsRef.current).forEach((m) => {
       if (m.getLayer("vehicles-pts")) m.setLayoutProperty("vehicles-pts", "visibility", showVehicles ? "visible" : "none");
-      if (m.getLayer("tls-pts")) m.setLayoutProperty("tls-pts", "visibility", showTls ? "visible" : "none");
     });
-  }, [showVehicles, showTls]);
+  }, [showVehicles]);
 
   useEffect(() => {
     if (!sessionId) return;
@@ -192,63 +208,74 @@ export default function Home() {
     setStatus("idle");
   };
 
+  const resetCamera = () => {
+    if (!boundsRef.current) return;
+    Object.values(mapsRef.current).forEach((m) => m.fitBounds(boundsRef.current!, { padding: 36, duration: 300 }));
+  };
+
   const fix = panels.fixed;
   const adp = panels.pl_atc_v3 || panels.pl_atc_v4;
   const waitDiff = fix && adp && fix.mean_wait_s > 0 ? (((adp.mean_wait_s - fix.mean_wait_s) / fix.mean_wait_s) * 100).toFixed(1) : null;
 
   return (
     <div className="flex h-screen flex-col bg-[#090d16] text-slate-100">
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-[#0f172a] px-4 py-2 text-xs">
-        <div className="flex items-center gap-2.5">
-          <Activity className="h-4 w-4 text-emerald-400" />
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-[#0f172a] px-4 py-2.5 text-sm">
+        <div className="flex items-center gap-3">
+          <Activity className="h-5 w-5 text-emerald-400" />
           <span className="font-bold tracking-wide">PIXEL LANE V2</span>
-          <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-sky-300">t = {timeS}s</span>
-          <span className="rounded bg-slate-800 px-2 py-0.5 text-amber-300">{status}</span>
+          <span className="rounded bg-slate-800 px-2.5 py-1 font-mono text-sky-300">t = {timeS}s</span>
+          <span className="rounded bg-slate-800 px-2.5 py-1 text-amber-300">{status}</span>
           {waitDiff !== null && (
-            <span className={`rounded px-2 py-0.5 font-semibold ${Number(waitDiff) <= 0 ? "bg-emerald-900/60 text-emerald-300" : "bg-rose-900/60 text-rose-300"}`}>
+            <span className={`rounded px-2.5 py-1 font-semibold ${Number(waitDiff) <= 0 ? "bg-emerald-900/60 text-emerald-300" : "bg-rose-900/60 text-rose-300"}`}>
               Wait Δ: {Number(waitDiff) > 0 ? `+${waitDiff}%` : `${waitDiff}%`}
             </span>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <select value={network} onChange={(e) => setNetwork(e.target.value)} className="rounded border border-slate-700 bg-slate-800 px-2 py-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <select value={network} onChange={(e) => setNetwork(e.target.value)} className="h-9 rounded border border-slate-700 bg-slate-800 px-2.5">
             <option value="almaty_single">Almaty Single (1 TLS)</option>
             <option value="almaty_corridor">Almaty Corridor (4 TLS)</option>
             <option value="almaty_district">Almaty District (25 TLS)</option>
             <option value="almaty_city">Almaty City (142 TLS)</option>
           </select>
-          <select value={difficulty} onChange={(e) => setDifficulty(e.target.value)} className="rounded border border-slate-700 bg-slate-800 px-2 py-1">
+          <select value={difficulty} onChange={(e) => setDifficulty(e.target.value)} className="h-9 rounded border border-slate-700 bg-slate-800 px-2.5">
             <option value="easy">EASY (1000)</option>
             <option value="normal">NORMAL (3000)</option>
             <option value="hard">HARD (6000)</option>
             <option value="extreme">EXTREME (8000)</option>
           </select>
-          <select value={mode} onChange={(e) => setMode(e.target.value)} className="rounded border border-slate-700 bg-slate-800 px-2 py-1">
+          <select value={mode} onChange={(e) => setMode(e.target.value)} className="h-9 rounded border border-slate-700 bg-slate-800 px-2.5">
             <option value="compare">Compare (Fixed vs PL-ATC V3)</option>
             <option value="fixed">Fixed Only</option>
             <option value="pl_atc_v3">PL-ATC V3 Only</option>
             <option value="pl_atc_v4">PL-ATC V4 Only</option>
           </select>
-          <select value={speed} onChange={(e) => setSpeed(Number(e.target.value))} className="rounded border border-slate-700 bg-slate-800 px-2 py-1">
+          <select value={speed} onChange={(e) => setSpeed(Number(e.target.value))} className="h-9 rounded border border-slate-700 bg-slate-800 px-2.5">
             <option value={1}>1x</option>
             <option value={5}>5x</option>
             <option value={10}>10x</option>
             <option value={50}>Max</option>
           </select>
-          <button onClick={() => setIs3D(!is3D)} className="flex items-center gap-1 rounded border border-slate-700 bg-slate-800 px-2 py-1 hover:bg-slate-700">
-            <Compass className="h-3 w-3" /> {is3D ? "2D" : "3D"}
+          <button onClick={() => setUseOnlineBasemap(!useOnlineBasemap)} className="h-9 rounded border border-slate-700 bg-slate-800 px-2.5 hover:bg-slate-700">
+            {useOnlineBasemap ? "Online Map" : "Offline Map"}
           </button>
-          <button onClick={() => setShowVehicles(!showVehicles)} className="flex items-center gap-1 rounded border border-slate-700 bg-slate-800 px-2 py-1 hover:bg-slate-700">
-            <Layers className="h-3 w-3" /> {showVehicles ? "Hide Veh" : "Show Veh"}
+          <button onClick={resetCamera} className="flex h-9 items-center gap-1 rounded border border-slate-700 bg-slate-800 px-2.5 hover:bg-slate-700">
+            <RotateCcw className="h-3.5 w-3.5" /> Fit
           </button>
-          <button onClick={startSim} disabled={!!sessionId} className="flex items-center gap-1 rounded bg-emerald-600 px-2.5 py-1 font-medium hover:bg-emerald-500 disabled:opacity-50">
-            <Play className="h-3 w-3" /> Start
+          <button onClick={() => setIs3D(!is3D)} className="flex h-9 items-center gap-1 rounded border border-slate-700 bg-slate-800 px-2.5 hover:bg-slate-700">
+            <Compass className="h-3.5 w-3.5" /> {is3D ? "2D" : "3D"}
           </button>
-          <button onClick={togglePause} className="flex items-center gap-1 rounded bg-amber-600 px-2.5 py-1 font-medium hover:bg-amber-500">
-            <Pause className="h-3 w-3" /> {paused ? "Resume" : "Pause"}
+          <button onClick={() => setShowVehicles(!showVehicles)} className="flex h-9 items-center gap-1 rounded border border-slate-700 bg-slate-800 px-2.5 hover:bg-slate-700">
+            <Layers className="h-3.5 w-3.5" /> {showVehicles ? "Hide Veh" : "Show Veh"}
           </button>
-          <button onClick={stopSim} className="flex items-center gap-1 rounded bg-rose-600 px-2.5 py-1 font-medium hover:bg-rose-500">
-            <Square className="h-3 w-3" /> Stop
+          <button onClick={startSim} disabled={!!sessionId} className="flex h-9 items-center gap-1.5 rounded bg-emerald-600 px-3 font-medium hover:bg-emerald-500 disabled:opacity-50">
+            <Play className="h-4 w-4" /> Start
+          </button>
+          <button onClick={togglePause} className="flex h-9 items-center gap-1.5 rounded bg-amber-600 px-3 font-medium hover:bg-amber-500">
+            <Pause className="h-4 w-4" /> {paused ? "Resume" : "Pause"}
+          </button>
+          <button onClick={stopSim} className="flex h-9 items-center gap-1.5 rounded bg-rose-600 px-3 font-medium hover:bg-rose-500">
+            <Square className="h-4 w-4" /> Stop
           </button>
         </div>
       </header>
@@ -256,15 +283,15 @@ export default function Home() {
       <div className={`grid flex-1 gap-1 p-1 ${viewMode === "split" && mode === "compare" ? "grid-cols-1 md:grid-cols-2" : "grid-cols-1"}`}>
         {viewMode !== "adaptive" && (
           <div className="relative flex flex-col overflow-hidden rounded border border-slate-800">
-            <div className="flex items-center justify-between bg-slate-900/95 px-3 py-1.5 text-xs">
+            <div className="flex items-center justify-between bg-slate-900/95 px-3 py-1.5 text-sm">
               <span className="font-semibold text-cyan-300">LEFT: Fixed Control</span>
-              <div className="flex items-center gap-3 font-mono">
+              <div className="flex items-center gap-3 font-mono text-xs">
                 <span>Active: {fix?.active_vehicles ?? 0}</span>
                 <span>Wait: {fix?.mean_wait_s ?? 0}s</span>
                 <span>Speed: {((fix?.avg_speed_mps ?? 0) * 3.6).toFixed(1)} km/h</span>
                 <span>Done: {fix?.completed_trips ?? 0}</span>
                 <button onClick={() => setViewMode(viewMode === "fixed" ? "split" : "fixed")} className="text-slate-400 hover:text-white">
-                  {viewMode === "fixed" ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+                  {viewMode === "fixed" ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
                 </button>
               </div>
             </div>
@@ -273,15 +300,15 @@ export default function Home() {
         )}
         {viewMode !== "fixed" && mode === "compare" && (
           <div className="relative flex flex-col overflow-hidden rounded border border-slate-800">
-            <div className="flex items-center justify-between bg-slate-900/95 px-3 py-1.5 text-xs">
+            <div className="flex items-center justify-between bg-slate-900/95 px-3 py-1.5 text-sm">
               <span className="font-semibold text-emerald-300">RIGHT: PL-ATC Adaptive</span>
-              <div className="flex items-center gap-3 font-mono">
+              <div className="flex items-center gap-3 font-mono text-xs">
                 <span>Active: {adp?.active_vehicles ?? 0}</span>
                 <span>Wait: {adp?.mean_wait_s ?? 0}s</span>
                 <span>Speed: {((adp?.avg_speed_mps ?? 0) * 3.6).toFixed(1)} km/h</span>
                 <span>Done: {adp?.completed_trips ?? 0}</span>
                 <button onClick={() => setViewMode(viewMode === "adaptive" ? "split" : "adaptive")} className="text-slate-400 hover:text-white">
-                  {viewMode === "adaptive" ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+                  {viewMode === "adaptive" ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
                 </button>
               </div>
             </div>
@@ -291,10 +318,10 @@ export default function Home() {
       </div>
 
       {selectedTls && (
-        <div className="border-t border-slate-800 bg-slate-900 px-4 py-2 text-xs">
+        <div className="border-t border-slate-800 bg-slate-900 px-4 py-2 text-sm">
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-1 font-semibold text-sky-300">
-              <Info className="h-3.5 w-3.5" /> TLS Inspector: {selectedTls}
+              <Info className="h-4 w-4" /> TLS Inspector: {selectedTls}
             </span>
             <button onClick={() => setSelectedTls(null)} className="text-slate-400 hover:text-white">Close</button>
           </div>
