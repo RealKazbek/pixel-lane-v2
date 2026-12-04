@@ -174,20 +174,25 @@ class SimulationManager:
                         vehs = []
                         speeds = []
                         waits = []
+                        halting = 0
                         for vid in vids[:800]:
                             x, y = conn.vehicle.getPosition(vid)
                             lon, lat = net.convertXY2LonLat(x, y)
                             spd = conn.vehicle.getSpeed(vid)
+                            ang = conn.vehicle.getAngle(vid)
                             wt = conn.vehicle.getWaitingTime(vid)
                             speeds.append(spd)
                             waits.append(wt)
-                            vehs.append([round(lon, 5), round(lat, 5), round(spd, 2)])
+                            if spd < 0.1:
+                                halting += 1
+                            vehs.append([round(lon, 5), round(lat, 5), round(spd, 2), round(ang, 1)])
 
                         frame_panels[a] = {
                             "active_vehicles": len(vids),
                             "completed_trips": conn.simulation.getArrivedNumber(),
                             "avg_speed_mps": round(sum(speeds) / len(speeds), 2) if speeds else 0.0,
                             "mean_wait_s": round(sum(waits) / len(waits), 2) if waits else 0.0,
+                            "total_queue": halting,
                             "vehicles": vehs,
                             "tls": tls_decisions[a],
                         }
