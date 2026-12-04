@@ -87,7 +87,13 @@ def run_optuna_calibration(
         for net, scen in cal_scenarios:
             for s in cal_seeds:
                 res = run_single_experiment(
-                    net, scen, "pl_atc_v3", seed=s, duration=duration_s, headless=True
+                    net,
+                    scen,
+                    "pl_atc_v3",
+                    seed=s,
+                    duration=duration_s,
+                    headless=True,
+                    controller_params=params,
                 )
                 scores.append(compute_network_objective(res, baselines[(net, scen, s)]))
         return sum(scores) / len(scores)
