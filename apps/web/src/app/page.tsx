@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { Play, Pause, Square, Activity, Info, Maximize2, Minimize2, Layers, Compass, RotateCcw } from "lucide-react";
+import { Play, Pause, Square, Activity, Info, Maximize2, Minimize2, RotateCcw, MonitorPlay } from "lucide-react";
 
 if (typeof window !== "undefined") {
   maplibregl.setWorkerUrl("/maplibre-gl-csp-worker.js");
@@ -17,6 +17,20 @@ const LOCAL_STYLE: maplibregl.StyleSpecification = {
   layers: [{ id: "bg", type: "background", paint: { "background-color": "#0b1020" } }],
 };
 const ONLINE_STYLE = "https://tiles.openfreemap.org/styles/dark";
+
+const CAR_SVG = `data:image/svg+xml;utf8,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="40" viewBox="0 0 24 40"><rect x="3" y="2" width="18" height="36" rx="5" fill="#ffffff" stroke="#0f172a" stroke-width="2"/><rect x="5" y="9" width="14" height="9" rx="2" fill="#1e293b"/></svg>'
+)}`;
+
+const STATUS_RU: Record<string, string> = {
+  idle: "Ожидание запуска",
+  preparing_routes: "Подготовка маршрутов",
+  initializing_sumo: "Инициализация SUMO",
+  running: "Симуляция запущена",
+  paused: "Пауза",
+  completed: "Завершено",
+  error: "Ошибка",
+};
 
 type PanelData = {
   active_vehicles: number;
@@ -34,21 +48,30 @@ export default function Home() {
   const [mode, setMode] = useState("compare");
   const [viewMode, setViewMode] = useState<"split" | "fixed" | "adaptive">("split");
   const [speed, setSpeed] = useState(10);
+  const [vehSize, setVehSize] = useState<"sm" | "md" | "lg">("md");
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [paused, setPaused] = useState(false);
   const [status, setStatus] = useState("idle");
   const [timeS, setTimeS] = useState(0);
   const [panels, setPanels] = useState<Record<string, PanelData>>({});
   const [selectedTls, setSelectedTls] = useState<string | null>(null);
-  const [showVehicles, setShowVehicles] = useState(true);
   const [useOnlineBasemap, setUseOnlineBasemap] = useState(false);
-  const [is3D, setIs3D] = useState(false);
+  const [is3D, setIs3D] = useState(true);
+  const [presentationMode, setPresentationMode] = useState(false);
 
   const leftRef = useRef<HTMLDivElement | null>(null);
   const rightRef = useRef<HTMLDivElement | null>(null);
   const mapsRef = useRef<Record<string, maplibregl.Map>>({});
   const boundsRef = useRef<maplibregl.LngLatBounds | null>(null);
   const syncingRef = useRef(false);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPresentationMode(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -65,18 +88,34 @@ export default function Home() {
           : null;
         boundsRef.current = bounds;
 
-        const addSimLayers = (m: maplibregl.Map, key: string) => {
+        const addSimLayers = (m: maplibregl.Map) => {
+          if (useOnlineBasemap && m.getSource("openmaptiles") && !m.getLayer("3d-buildings")) {
+            m.addLayer({
+              id: "3d-buildings",
+              source: "openmaptiles",
+              "source-layer": "building",
+              type: "fill-extrusion",
+              minzoom: 13,
+              paint: {
+                "fill-extrusion-color": "#1e293b",
+                "fill-extrusion-height": ["coalesce", ["get", "render_height"], 18],
+                "fill-extrusion-opacity": 0.75,
+              },
+            });
+          }
           if (!m.getSource("roads")) {
             m.addSource("roads", { type: "geojson", data: geo.roads });
+            m.addLayer({
+              id: "roads-casing",
+              type: "line",
+              source: "roads",
+              paint: { "line-color": "#0f172a", "line-width": ["interpolate", ["linear"], ["zoom"], 12, 3, 16, 7] },
+            });
             m.addLayer({
               id: "roads-line",
               type: "line",
               source: "roads",
-              paint: {
-                "line-color": key === "fixed" ? "#38bdf8" : "#34d399",
-                "line-opacity": 0.75,
-                "line-width": ["interpolate", ["linear"], ["zoom"], 12, 1.8, 16, 4.5],
-              },
+              paint: { "line-color": "#334155", "line-width": ["interpolate", ["linear"], ["zoom"], 12, 1.8, 16, 5] },
             });
           }
           if (!m.getSource("tls")) {
@@ -87,25 +126,37 @@ export default function Home() {
               source: "tls",
               paint: {
                 "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 4, 16, 7],
-                "circle-color": "#fbbf24",
+                "circle-color": "#f59e0b",
                 "circle-stroke-width": 1.5,
-                "circle-stroke-color": "#0f172a",
+                "circle-stroke-color": "#090d16",
               },
             });
           }
           if (!m.getSource("vehicles")) {
             m.addSource("vehicles", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-            m.addLayer({
-              id: "vehicles-pts",
-              type: "circle",
-              source: "vehicles",
-              paint: {
-                "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 3, 16, 6],
-                "circle-color": ["interpolate", ["linear"], ["get", "speed"], 0, "#ef4444", 4, "#f97316", 8, "#eab308", 12, "#22c55e"],
-                "circle-stroke-width": 0.5,
-                "circle-stroke-color": "#090d16",
-              },
-            });
+            const scale = vehSize === "sm" ? 0.45 : vehSize === "lg" ? 0.9 : 0.65;
+            const img = new Image();
+            img.onload = () => {
+              if (!m.hasImage("car-icon")) m.addImage("car-icon", img, { sdf: true });
+              if (!m.getLayer("vehicles-pts")) {
+                m.addLayer({
+                  id: "vehicles-pts",
+                  type: "symbol",
+                  source: "vehicles",
+                  layout: {
+                    "icon-image": "car-icon",
+                    "icon-size": ["interpolate", ["linear"], ["zoom"], 12, scale * 0.6, 16, scale * 1.4],
+                    "icon-rotate": ["get", "angle"],
+                    "icon-rotation-alignment": "map",
+                    "icon-allow-overlap": true,
+                  },
+                  paint: {
+                    "icon-color": ["interpolate", ["linear"], ["get", "speed"], 0, "#ef4444", 4, "#f97316", 8, "#eab308", 12, "#22c55e"],
+                  },
+                });
+              }
+            };
+            img.src = CAR_SVG;
           }
         };
 
@@ -116,15 +167,16 @@ export default function Home() {
             container,
             style: useOnlineBasemap ? ONLINE_STYLE : LOCAL_STYLE,
             center: [76.942, 43.242],
-            zoom: 13,
-            pitch: is3D ? 45 : 0,
+            zoom: 13.5,
+            pitch: is3D ? 48 : 0,
+            bearing: is3D ? -15 : 0,
           });
           m.on("error", () => {
             if (useOnlineBasemap) setUseOnlineBasemap(false);
           });
           m.on("style.load", () => {
-            if (bounds) m.fitBounds(bounds, { padding: 36, duration: 0 });
-            addSimLayers(m, key);
+            if (bounds) m.fitBounds(bounds, { padding: 36, duration: 0, pitch: is3D ? 48 : 0, bearing: is3D ? -15 : 0 });
+            addSimLayers(m);
           });
           m.on("click", "tls-pts", (e: maplibregl.MapLayerMouseEvent) => {
             const tid = e.features?.[0]?.properties?.tls_id;
@@ -148,13 +200,7 @@ export default function Home() {
     return () => {
       cancelled = true;
     };
-  }, [network, mode, viewMode, is3D, useOnlineBasemap]);
-
-  useEffect(() => {
-    Object.values(mapsRef.current).forEach((m) => {
-      if (m.getLayer("vehicles-pts")) m.setLayoutProperty("vehicles-pts", "visibility", showVehicles ? "visible" : "none");
-    });
-  }, [showVehicles]);
+  }, [network, mode, viewMode, is3D, useOnlineBasemap, vehSize]);
 
   useEffect(() => {
     if (!sessionId) return;
@@ -210,7 +256,9 @@ export default function Home() {
 
   const resetCamera = () => {
     if (!boundsRef.current) return;
-    Object.values(mapsRef.current).forEach((m) => m.fitBounds(boundsRef.current!, { padding: 36, duration: 300 }));
+    Object.values(mapsRef.current).forEach((m) =>
+      m.fitBounds(boundsRef.current!, { padding: 36, duration: 300, pitch: is3D ? 48 : 0, bearing: is3D ? -15 : 0 })
+    );
   };
 
   const fix = panels.fixed;
@@ -223,73 +271,80 @@ export default function Home() {
         <div className="flex items-center gap-3">
           <Activity className="h-5 w-5 text-emerald-400" />
           <span className="font-bold tracking-wide">PIXEL LANE V2</span>
-          <span className="rounded bg-slate-800 px-2.5 py-1 font-mono text-sky-300">t = {timeS}s</span>
-          <span className="rounded bg-slate-800 px-2.5 py-1 text-amber-300">{status}</span>
+          <span className="rounded bg-slate-800 px-2.5 py-1 font-mono text-sky-300">t = {timeS} с</span>
+          <span className="rounded bg-slate-800 px-2.5 py-1 text-amber-300">{STATUS_RU[status] || status}</span>
           {waitDiff !== null && (
             <span className={`rounded px-2.5 py-1 font-semibold ${Number(waitDiff) <= 0 ? "bg-emerald-900/60 text-emerald-300" : "bg-rose-900/60 text-rose-300"}`}>
-              Wait Δ: {Number(waitDiff) > 0 ? `+${waitDiff}%` : `${waitDiff}%`}
+              Разница ожидания: {Number(waitDiff) > 0 ? `+${waitDiff}%` : `${waitDiff}%`}
             </span>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <select value={network} onChange={(e) => setNetwork(e.target.value)} className="h-9 rounded border border-slate-700 bg-slate-800 px-2.5">
-            <option value="almaty_single">Almaty Single (1 TLS)</option>
-            <option value="almaty_corridor">Almaty Corridor (4 TLS)</option>
-            <option value="almaty_district">Almaty District (25 TLS)</option>
-            <option value="almaty_city">Almaty City (142 TLS)</option>
-          </select>
-          <select value={difficulty} onChange={(e) => setDifficulty(e.target.value)} className="h-9 rounded border border-slate-700 bg-slate-800 px-2.5">
-            <option value="easy">EASY (1000)</option>
-            <option value="normal">NORMAL (3000)</option>
-            <option value="hard">HARD (6000)</option>
-            <option value="extreme">EXTREME (8000)</option>
-          </select>
-          <select value={mode} onChange={(e) => setMode(e.target.value)} className="h-9 rounded border border-slate-700 bg-slate-800 px-2.5">
-            <option value="compare">Compare (Fixed vs PL-ATC V3)</option>
-            <option value="fixed">Fixed Only</option>
-            <option value="pl_atc_v3">PL-ATC V3 Only</option>
-            <option value="pl_atc_v4">PL-ATC V4 Only</option>
-          </select>
-          <select value={speed} onChange={(e) => setSpeed(Number(e.target.value))} className="h-9 rounded border border-slate-700 bg-slate-800 px-2.5">
-            <option value={1}>1x</option>
-            <option value={5}>5x</option>
-            <option value={10}>10x</option>
-            <option value={50}>Max</option>
-          </select>
-          <button onClick={() => setUseOnlineBasemap(!useOnlineBasemap)} className="h-9 rounded border border-slate-700 bg-slate-800 px-2.5 hover:bg-slate-700">
-            {useOnlineBasemap ? "Online Map" : "Offline Map"}
-          </button>
-          <button onClick={resetCamera} className="flex h-9 items-center gap-1 rounded border border-slate-700 bg-slate-800 px-2.5 hover:bg-slate-700">
-            <RotateCcw className="h-3.5 w-3.5" /> Fit
-          </button>
-          <button onClick={() => setIs3D(!is3D)} className="flex h-9 items-center gap-1 rounded border border-slate-700 bg-slate-800 px-2.5 hover:bg-slate-700">
-            <Compass className="h-3.5 w-3.5" /> {is3D ? "2D" : "3D"}
-          </button>
-          <button onClick={() => setShowVehicles(!showVehicles)} className="flex h-9 items-center gap-1 rounded border border-slate-700 bg-slate-800 px-2.5 hover:bg-slate-700">
-            <Layers className="h-3.5 w-3.5" /> {showVehicles ? "Hide Veh" : "Show Veh"}
-          </button>
-          <button onClick={startSim} disabled={!!sessionId} className="flex h-9 items-center gap-1.5 rounded bg-emerald-600 px-3 font-medium hover:bg-emerald-500 disabled:opacity-50">
-            <Play className="h-4 w-4" /> Start
-          </button>
-          <button onClick={togglePause} className="flex h-9 items-center gap-1.5 rounded bg-amber-600 px-3 font-medium hover:bg-amber-500">
-            <Pause className="h-4 w-4" /> {paused ? "Resume" : "Pause"}
-          </button>
-          <button onClick={stopSim} className="flex h-9 items-center gap-1.5 rounded bg-rose-600 px-3 font-medium hover:bg-rose-500">
-            <Square className="h-4 w-4" /> Stop
-          </button>
-        </div>
+        {!presentationMode && (
+          <div className="flex flex-wrap items-center gap-2">
+            <select value={network} onChange={(e) => setNetwork(e.target.value)} className="h-9 rounded border border-slate-700 bg-slate-800 px-2.5">
+              <option value="almaty_single">Один перекрёсток (1 TLS)</option>
+              <option value="almaty_corridor">Коридор Алматы (4 TLS)</option>
+              <option value="almaty_district">Район Алматы (25 TLS)</option>
+              <option value="almaty_city">Алматы — 142 светофора</option>
+            </select>
+            <select value={difficulty} onChange={(e) => setDifficulty(e.target.value)} className="h-9 rounded border border-slate-700 bg-slate-800 px-2.5">
+              <option value="easy">Низкая нагрузка (1000)</option>
+              <option value="normal">Средняя нагрузка (3000)</option>
+              <option value="hard">Высокая нагрузка (6000)</option>
+              <option value="extreme">Экстремальная (8000)</option>
+            </select>
+            <select value={mode} onChange={(e) => setMode(e.target.value)} className="h-9 rounded border border-slate-700 bg-slate-800 px-2.5">
+              <option value="compare">Сравнение алгоритмов</option>
+              <option value="fixed">Только фиксированный</option>
+              <option value="pl_atc_v3">Только PL-ATC V3</option>
+              <option value="pl_atc_v4">Только PL-ATC V4</option>
+            </select>
+            <select value={speed} onChange={(e) => setSpeed(Number(e.target.value))} className="h-9 rounded border border-slate-700 bg-slate-800 px-2.5">
+              <option value={1}>1x</option>
+              <option value={5}>5x</option>
+              <option value={10}>10x</option>
+              <option value={50}>Макс.</option>
+            </select>
+            <select value={vehSize} onChange={(e) => setVehSize(e.target.value as "sm" | "md" | "lg")} className="h-9 rounded border border-slate-700 bg-slate-800 px-2.5">
+              <option value="sm">ТС: Маленькие</option>
+              <option value="md">ТС: Средние</option>
+              <option value="lg">ТС: Крупные</option>
+            </select>
+            <button onClick={() => setUseOnlineBasemap(!useOnlineBasemap)} className="h-9 rounded border border-slate-700 bg-slate-800 px-2.5 hover:bg-slate-700">
+              {useOnlineBasemap ? "Онлайн-карта" : "Офлайн-карта"}
+            </button>
+            <button onClick={resetCamera} className="flex h-9 items-center gap-1 rounded border border-slate-700 bg-slate-800 px-2.5 hover:bg-slate-700">
+              <RotateCcw className="h-3.5 w-3.5" /> Вся сеть
+            </button>
+            <button onClick={() => setIs3D(!is3D)} className="h-9 rounded border border-slate-700 bg-slate-800 px-2.5 hover:bg-slate-700">
+              {is3D ? "3D-вид" : "Вид сверху"}
+            </button>
+            <button onClick={() => setPresentationMode(true)} className="flex h-9 items-center gap-1 rounded border border-sky-700 bg-sky-900/50 px-2.5 text-sky-200 hover:bg-sky-800/60">
+              <MonitorPlay className="h-3.5 w-3.5" /> Режим презентации
+            </button>
+            <button onClick={startSim} disabled={!!sessionId} className="flex h-9 items-center gap-1.5 rounded bg-emerald-600 px-3 font-medium hover:bg-emerald-500 disabled:opacity-50">
+              <Play className="h-4 w-4" /> Запустить
+            </button>
+            <button onClick={togglePause} className="flex h-9 items-center gap-1.5 rounded bg-amber-600 px-3 font-medium hover:bg-amber-500">
+              <Pause className="h-4 w-4" /> {paused ? "Продолжить" : "Пауза"}
+            </button>
+            <button onClick={stopSim} className="flex h-9 items-center gap-1.5 rounded bg-rose-600 px-3 font-medium hover:bg-rose-500">
+              <Square className="h-4 w-4" /> Остановить
+            </button>
+          </div>
+        )}
       </header>
 
       <div className={`grid flex-1 gap-1 p-1 ${viewMode === "split" && mode === "compare" ? "grid-cols-1 md:grid-cols-2" : "grid-cols-1"}`}>
         {viewMode !== "adaptive" && (
           <div className="relative flex flex-col overflow-hidden rounded border border-slate-800">
             <div className="flex items-center justify-between bg-slate-900/95 px-3 py-1.5 text-sm">
-              <span className="font-semibold text-cyan-300">LEFT: Fixed Control</span>
+              <span className="font-semibold text-cyan-300">Фиксированное управление</span>
               <div className="flex items-center gap-3 font-mono text-xs">
-                <span>Active: {fix?.active_vehicles ?? 0}</span>
-                <span>Wait: {fix?.mean_wait_s ?? 0}s</span>
-                <span>Speed: {((fix?.avg_speed_mps ?? 0) * 3.6).toFixed(1)} km/h</span>
-                <span>Done: {fix?.completed_trips ?? 0}</span>
+                <span>На дорогах: {fix?.active_vehicles ?? 0}</span>
+                <span>Ожидание: {fix?.mean_wait_s ?? 0} с</span>
+                <span>Скорость: {((fix?.avg_speed_mps ?? 0) * 3.6).toFixed(1)} км/ч</span>
+                <span>Завершено: {fix?.completed_trips ?? 0}</span>
                 <button onClick={() => setViewMode(viewMode === "fixed" ? "split" : "fixed")} className="text-slate-400 hover:text-white">
                   {viewMode === "fixed" ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
                 </button>
@@ -301,12 +356,12 @@ export default function Home() {
         {viewMode !== "fixed" && mode === "compare" && (
           <div className="relative flex flex-col overflow-hidden rounded border border-slate-800">
             <div className="flex items-center justify-between bg-slate-900/95 px-3 py-1.5 text-sm">
-              <span className="font-semibold text-emerald-300">RIGHT: PL-ATC Adaptive</span>
+              <span className="font-semibold text-emerald-300">Адаптивное управление PL-ATC</span>
               <div className="flex items-center gap-3 font-mono text-xs">
-                <span>Active: {adp?.active_vehicles ?? 0}</span>
-                <span>Wait: {adp?.mean_wait_s ?? 0}s</span>
-                <span>Speed: {((adp?.avg_speed_mps ?? 0) * 3.6).toFixed(1)} km/h</span>
-                <span>Done: {adp?.completed_trips ?? 0}</span>
+                <span>На дорогах: {adp?.active_vehicles ?? 0}</span>
+                <span>Ожидание: {adp?.mean_wait_s ?? 0} с</span>
+                <span>Скорость: {((adp?.avg_speed_mps ?? 0) * 3.6).toFixed(1)} км/ч</span>
+                <span>Завершено: {adp?.completed_trips ?? 0}</span>
                 <button onClick={() => setViewMode(viewMode === "adaptive" ? "split" : "adaptive")} className="text-slate-400 hover:text-white">
                   {viewMode === "adaptive" ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
                 </button>
@@ -321,12 +376,12 @@ export default function Home() {
         <div className="border-t border-slate-800 bg-slate-900 px-4 py-2 text-sm">
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-1 font-semibold text-sky-300">
-              <Info className="h-4 w-4" /> TLS Inspector: {selectedTls}
+              <Info className="h-4 w-4" /> Инспектор светофора: {selectedTls}
             </span>
-            <button onClick={() => setSelectedTls(null)} className="text-slate-400 hover:text-white">Close</button>
+            <button onClick={() => setSelectedTls(null)} className="text-slate-400 hover:text-white">Закрыть</button>
           </div>
           <p className="mt-1 text-slate-300">
-            {adp?.tls?.[selectedTls]?.reason || "Click Start to stream live PL-ATC controller decisions."}
+            {adp?.tls?.[selectedTls]?.reason || "Нажмите «Запустить» для просмотра решений алгоритма в реальном времени."}
           </p>
         </div>
       )}
