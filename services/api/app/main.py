@@ -28,6 +28,7 @@ class StartSimRequest(BaseModel):
     duration_s: int = 3600
     seed: int = 42
     speed_multiplier: float = 5.0
+    use_gui: bool = False
 
 
 class SpeedRequest(BaseModel):
@@ -63,6 +64,7 @@ def start_simulation(req: StartSimRequest) -> dict:
         duration_s=req.duration_s,
         seed=req.seed,
         speed_multiplier=req.speed_multiplier,
+        use_gui=req.use_gui,
     )
     return {"session_id": sid}
 

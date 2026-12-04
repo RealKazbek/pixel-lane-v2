@@ -56,6 +56,7 @@ export default function Home() {
   const [selectedTls, setSelectedTls] = useState<string | null>(null);
   const [selectedRoad, setSelectedRoad] = useState<Record<string, string | number> | null>(null);
   const [useOnlineBasemap, setUseOnlineBasemap] = useState(false);
+  const [useGui, setUseGui] = useState(false);
   const [is3D, setIs3D] = useState(true);
   const [presentationMode, setPresentationMode] = useState(false);
   const baseGeoRef = useRef<GeoJSON.FeatureCollection | null>(null);
@@ -237,7 +238,7 @@ export default function Home() {
     const res = await fetch(`${API_URL}/api/v1/simulation/start`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ network, difficulty, mode, duration_s: 3600, speed_multiplier: speed }),
+      body: JSON.stringify({ network, difficulty, mode, duration_s: 3600, speed_multiplier: speed, use_gui: useGui }),
     });
     const data = await res.json();
     setSessionId(data.session_id);
@@ -321,6 +322,9 @@ export default function Home() {
               <option value={10}>10x</option>
               <option value={50}>Макс.</option>
             </select>
+            <button onClick={() => setUseGui(!useGui)} className={`h-9 rounded border px-2.5 ${useGui ? "border-emerald-600 bg-emerald-900/50 text-emerald-200" : "border-slate-700 bg-slate-800 hover:bg-slate-700"}`}>
+              {useGui ? "SUMO GUI: Вкл" : "SUMO GUI: Выкл"}
+            </button>
             <button onClick={() => setUseOnlineBasemap(!useOnlineBasemap)} className="h-9 rounded border border-slate-700 bg-slate-800 px-2.5 hover:bg-slate-700">
               {useOnlineBasemap ? "Онлайн-карта" : "Офлайн-карта"}
             </button>
@@ -363,7 +367,7 @@ export default function Home() {
         {viewMode !== "adaptive" && (
           <div className="relative flex flex-col overflow-hidden rounded border border-slate-800">
             <div className="flex items-center justify-between bg-slate-900/95 px-3 py-1.5 text-sm">
-              <span className="font-semibold text-cyan-300">Фиксированное управление</span>
+              <span className="font-semibold text-cyan-300">Обычные светофоры</span>
               <div className="flex items-center gap-3 font-mono text-xs">
                 <span>На дорогах: {fix?.active_vehicles ?? 0}</span>
                 <span>Очередь: {fix?.total_queue ?? 0}</span>
@@ -420,7 +424,7 @@ export default function Home() {
         {viewMode !== "fixed" && mode === "compare" && (
           <div className="relative flex flex-col overflow-hidden rounded border border-slate-800">
             <div className="flex items-center justify-between bg-slate-900/95 px-3 py-1.5 text-sm">
-              <span className="font-semibold text-emerald-300">Адаптивное управление PL-ATC</span>
+              <span className="font-semibold text-emerald-300">Адаптивные светофоры PL-ATC</span>
               <div className="flex items-center gap-3 font-mono text-xs">
                 <span>На дорогах: {adp?.active_vehicles ?? 0}</span>
                 <span>Очередь: {adp?.total_queue ?? 0}</span>

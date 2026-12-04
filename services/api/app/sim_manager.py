@@ -43,6 +43,7 @@ class SimSession:
     duration_s: int = 3600
     seed: int = 42
     speed_multiplier: float = 5.0
+    use_gui: bool = False
     paused: bool = False
     stopped: bool = False
     latest_frame: Dict[str, Any] = field(default_factory=dict)
@@ -64,6 +65,7 @@ class SimulationManager:
         duration_s: int = 3600,
         seed: int = 42,
         speed_multiplier: float = 5.0,
+        use_gui: bool = False,
     ) -> str:
         sid = uuid.uuid4().hex[:8]
         sess = SimSession(
@@ -74,6 +76,7 @@ class SimulationManager:
             duration_s=duration_s,
             seed=seed,
             speed_multiplier=speed_multiplier,
+            use_gui=use_gui,
         )
         self.sessions[sid] = sess
         t = threading.Thread(target=self._run_loop, args=(sess,), daemon=True)
@@ -111,7 +114,7 @@ class SimulationManager:
                 sess.latest_frame = {"session_id": sess.session_id, "status": "preparing_routes", "time_s": 0}
                 _generate_demo_routes(net_path, rou, dur=sess.duration_s, seed=sess.seed, difficulty=sess.difficulty)
             sess.latest_frame = {"session_id": sess.session_id, "status": "initializing_sumo", "time_s": 0}
-            sumo_bin = sumolib.checkBinary("sumo")
+            sumo_bin = sumolib.checkBinary("sumo-gui" if sess.use_gui else "sumo")
             conns: Dict[str, Any] = {}
             tls_decisions: Dict[str, Dict[str, Any]] = {a: {} for a in algos}
 
