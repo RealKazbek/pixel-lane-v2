@@ -1,0 +1,80 @@
+{
+  "almaty_single": {
+    "native_fixed": {
+      "wait_mean_ci": [
+        4.4734,
+        2.2384,
+        7.2672
+      ],
+      "n_runs": 5
+    },
+    "pl_atc_v3_native": {
+      "wait_mean_ci": [
+        3.889,
+        2.8204,
+        4.9576
+      ],
+      "n_runs": 5
+    },
+    "pl_atc_v4_native": {
+      "wait_mean_ci": [
+        4.9684,
+        3.0206,
+        6.7406
+      ],
+      "n_runs": 5
+    }
+  },
+  "almaty_corridor": {
+    "native_fixed": {
+      "wait_mean_ci": [
+        12.5456,
+        11.3628,
+        13.7284
+      ],
+      "n_runs": 5
+    },
+    "pl_atc_v3_native": {
+      "wait_mean_ci": [
+        16.2856,
+        13.6924,
+        18.6318
+      ],
+      "n_runs": 5
+    },
+    "pl_atc_v4_native": {
+      "wait_mean_ci": [
+        15.5802,
+        12.3798,
+        19.5174
+      ],
+      "n_runs": 5
+    }
+  },
+  "almaty_district": {
+    "native_fixed": {
+      "wait_mean_ci": [
+        50.064,
+        48.064,
+        52.158
+      ],
+      "n_runs": 5
+    },
+    "pl_atc_v3_native": {
+      "wait_mean_ci": [
+        55.616,
+        53.92,
+        57.348
+      ],
+      "n_runs": 5
+    },
+    "pl_atc_v4_native": {
+      "wait_mean_ci": [
+        54.874,
+        50.972,
+        58.914
+      ],
+      "n_runs": 5
+    }
+  }
+}
