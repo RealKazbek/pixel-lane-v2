@@ -26,6 +26,7 @@ for p in (ROOT, SIM_DIR, CTRL_DIR):
 from adapters.geometry_adapter import extract_network_geometries  # noqa: E402
 from adapters.state_adapter import TraCIStateCollector  # noqa: E402
 from continuous_executor import ContinuousTLSExecutor, extract_native_programs  # noqa: E402
+from demand_model import generate_od_routes  # noqa: E402
 from metrics_v2 import parse_tripinfo_extended  # noqa: E402
 from pl_atc.config import PLATCConfig, Variant  # noqa: E402
 from pl_atc.controller import PLATCController  # noqa: E402
@@ -69,39 +70,15 @@ def _generate_demo_routes(
     seed: int = 42,
     difficulty: str = "normal",
 ) -> int:
-    net = sumolib.net.readNet(str(net_path))
-    edges = [e for e in net.getEdges() if not e.isSpecial() and e.allows("passenger")]
     target = DIFFICULTY_TRIPS.get(difficulty, 3000)
-    # Scale for single intersection so it doesn't deadlock
     if "single" in net_path.stem:
         target = max(60, target // 15)
     elif "corridor" in net_path.stem:
         target = max(150, target // 5)
     elif "district" in net_path.stem:
         target = max(300, target // 2)
-
-    rng = random.Random(seed)
-    od = []
-    attempts = 0
-    while len(od) < target and attempts < target * 4:
-        attempts += 1
-        u, v = rng.choice(edges), rng.choice(edges)
-        if u.getID() != v.getID():
-            path, _ = net.getShortestPath(u, v)
-            if path and len(path) >= 2:
-                od.append((u.getID(), v.getID()))
-
-    lines = ["<routes>", '  <vType id="car" maxSpeed="13.89"/>']
-    for i, (u, v) in enumerate(od):
-        if difficulty == "extreme" and (len(od) // 3 <= i <= 2 * len(od) // 3):
-            dep = round(dur * 0.3 + (i - len(od) // 3) * (dur * 0.25 / max(1, len(od) // 3)), 1)
-        else:
-            dep = round(i * (dur / max(1, len(od))), 1)
-        if dep < dur:
-            lines.append(f'  <trip id="v_{i}" type="car" depart="{dep}" from="{u}" to="{v}"/>')
-    lines.append("</routes>\n")
-    out_rou.write_text("\n".join(lines), encoding="utf-8")
-    return len(od)
+    profile = "morning_peak" if difficulty == "hard" else ("evening_peak" if difficulty == "extreme" else "daytime")
+    return generate_od_routes(net_path, out_rou, dur, target, seed=seed, profile_name=profile)
 
 
 def run_demo_sim(
