@@ -1,0 +1,67 @@
+{
+  "result": {
+    "network": "single",
+    "scenario": "S02",
+    "algorithm": "pl_atc_v3",
+    "seed": 1,
+    "duration_s": 300,
+    "tls_count": 1,
+    "avg_network_queue_veh": 5.027,
+    "max_network_queue_veh": 16,
+    "teleports": 0,
+    "execution_time_s": 1.149,
+    "completed_trips": 103,
+    "unfinished_trips": 25,
+    "mean_waiting_time_s": 11.781,
+    "median_waiting_time_s": 0.0,
+    "p95_waiting_time_s": 42.0,
+    "max_waiting_time_s": 45.0,
+    "avg_travel_time_s": 64.883,
+    "avg_time_loss_s": 19.473,
+    "avg_depart_delay_s": 0.0,
+    "avg_speed_mps": 9.924,
+    "sim_end_s": 300.0
+  },
+  "decisions_count": 3,
+  "sample_decisions": [
+    {
+      "time_s": 90,
+      "tls_id": "C",
+      "mode": "pl_atc_v3",
+      "greens": {
+        "C_p0": 60,
+        "C_p2": 20
+      },
+      "reasons": {
+        "C_p0": "Allocated 60s from P_eff=0.214 (q=0.11, a=0.18, w=0.22, s=0.74, d_pen=1.00)",
+        "C_p2": "Allocated 20s from P_eff=0.029 (q=0.00, a=0.05, w=0.00, s=0.16, d_pen=1.00)"
+      }
+    },
+    {
+      "time_s": 180,
+      "tls_id": "C",
+      "mode": "pl_atc_v3",
+      "greens": {
+        "C_p0": 60,
+        "C_p2": 20
+      },
+      "reasons": {
+        "C_p0": "Allocated 60s from P_eff=0.214 (q=0.08, a=0.19, w=0.33, s=0.67, d_pen=1.00)",
+        "C_p2": "Allocated 20s from P_eff=0.039 (q=0.00, a=0.07, w=0.00, s=0.21, d_pen=1.00)"
+      }
+    },
+    {
+      "time_s": 270,
+      "tls_id": "C",
+      "mode": "pl_atc_v3",
+      "greens": {
+        "C_p0": 60,
+        "C_p2": 20
+      },
+      "reasons": {
+        "C_p0": "Allocated 60s from P_eff=0.188 (q=0.07, a=0.17, w=0.26, s=0.64, d_pen=1.00)",
+        "C_p2": "Allocated 20s from P_eff=0.046 (q=0.00, a=0.08, w=0.00, s=0.27, d_pen=1.00)"
+      }
+    }
+  ]
+}

@@ -1,0 +1,93 @@
+{
+  "result": {
+    "network": "grid3x3",
+    "scenario": "S12",
+    "algorithm": "pl_atc_v3",
+    "seed": 1,
+    "duration_s": 300,
+    "tls_count": 9,
+    "avg_network_queue_veh": 22.843,
+    "max_network_queue_veh": 45,
+    "teleports": 0,
+    "execution_time_s": 1.605,
+    "completed_trips": 131,
+    "unfinished_trips": 89,
+    "mean_waiting_time_s": 31.15,
+    "median_waiting_time_s": 34.0,
+    "p95_waiting_time_s": 65.0,
+    "max_waiting_time_s": 85.0,
+    "avg_travel_time_s": 126.786,
+    "avg_time_loss_s": 51.573,
+    "avg_depart_delay_s": 0.0,
+    "avg_speed_mps": 8.04,
+    "sim_end_s": 300.0
+  },
+  "decisions_count": 27,
+  "sample_decisions": [
+    {
+      "time_s": 90,
+      "tls_id": "J00",
+      "mode": "pl_atc_v3",
+      "greens": {
+        "J00_p0": 60,
+        "J00_p2": 20
+      },
+      "reasons": {
+        "J00_p0": "Allocated 60s from P_eff=0.138 (q=0.05, a=0.10, w=0.07, s=0.73, d_pen=1.00)",
+        "J00_p2": "Allocated 20s from P_eff=0.046 (q=0.00, a=0.10, w=0.00, s=0.19, d_pen=1.00)"
+      }
+    },
+    {
+      "time_s": 90,
+      "tls_id": "J01",
+      "mode": "pl_atc_v3",
+      "greens": {
+        "J01_p0": 60,
+        "J01_p2": 20
+      },
+      "reasons": {
+        "J01_p0": "Allocated 60s from P_eff=0.204 (q=0.07, a=0.13, w=0.29, s=0.84, d_pen=1.00)",
+        "J01_p2": "Allocated 20s from P_eff=0.056 (q=0.00, a=0.08, w=0.00, s=0.36, d_pen=1.00)"
+      }
+    },
+    {
+      "time_s": 90,
+      "tls_id": "J02",
+      "mode": "pl_atc_v3",
+      "greens": {
+        "J02_p0": 55,
+        "J02_p2": 25
+      },
+      "reasons": {
+        "J02_p0": "Allocated 55s from P_eff=0.102 (q=0.03, a=0.10, w=0.05, s=0.54, d_pen=1.00)",
+        "J02_p2": "Allocated 25s from P_eff=0.046 (q=0.00, a=0.05, w=0.00, s=0.33, d_pen=1.00)"
+      }
+    },
+    {
+      "time_s": 90,
+      "tls_id": "J10",
+      "mode": "pl_atc_v3",
+      "greens": {
+        "J10_p0": 60,
+        "J10_p2": 20
+      },
+      "reasons": {
+        "J10_p0": "Allocated 60s from P_eff=0.183 (q=0.01, a=0.03, w=0.60, s=0.50, d_pen=1.00)",
+        "J10_p2": "Allocated 20s from P_eff=0.056 (q=0.00, a=0.13, w=0.00, s=0.24, d_pen=1.00)"
+      }
+    },
+    {
+      "time_s": 90,
+      "tls_id": "J11",
+      "mode": "pl_atc_v3",
+      "greens": {
+        "J11_p0": 60,
+        "J11_p2": 20
+      },
+      "reasons": {
+        "J11_p0": "Allocated 60s from P_eff=0.256 (q=0.04, a=0.06, w=0.61, s=1.00, d_pen=1.00)",
+        "J11_p2": "Allocated 20s from P_eff=0.028 (q=0.00, a=0.09, w=0.00, s=0.07, d_pen=1.00)"
+      }
+    }
+  ]
+}

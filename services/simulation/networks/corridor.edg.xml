@@ -1,0 +1,22 @@
+<edges>
+  <edge id="W_ext_to_J1" from="W_ext" to="J1" numLanes="2" speed="13.89"/>
+  <edge id="J1_to_W_ext" from="J1" to="W_ext" numLanes="2" speed="13.89"/>
+  <edge id="J1_to_J2" from="J1" to="J2" numLanes="2" speed="13.89"/>
+  <edge id="J2_to_J1" from="J2" to="J1" numLanes="2" speed="13.89"/>
+  <edge id="J2_to_J3" from="J2" to="J3" numLanes="2" speed="13.89"/>
+  <edge id="J3_to_J2" from="J3" to="J2" numLanes="2" speed="13.89"/>
+  <edge id="J3_to_E_ext" from="J3" to="E_ext" numLanes="2" speed="13.89"/>
+  <edge id="E_ext_to_J3" from="E_ext" to="J3" numLanes="2" speed="13.89"/>
+  <edge id="J1_N_to_J1" from="J1_N" to="J1" numLanes="2" speed="13.89"/>
+  <edge id="J1_to_J1_N" from="J1" to="J1_N" numLanes="2" speed="13.89"/>
+  <edge id="J1_S_to_J1" from="J1_S" to="J1" numLanes="2" speed="13.89"/>
+  <edge id="J1_to_J1_S" from="J1" to="J1_S" numLanes="2" speed="13.89"/>
+  <edge id="J2_N_to_J2" from="J2_N" to="J2" numLanes="1" speed="13.89"/>
+  <edge id="J2_to_J2_N" from="J2" to="J2_N" numLanes="1" speed="13.89"/>
+  <edge id="J2_S_to_J2" from="J2_S" to="J2" numLanes="1" speed="13.89"/>
+  <edge id="J2_to_J2_S" from="J2" to="J2_S" numLanes="1" speed="13.89"/>
+  <edge id="J3_N_to_J3" from="J3_N" to="J3" numLanes="2" speed="13.89"/>
+  <edge id="J3_to_J3_N" from="J3" to="J3_N" numLanes="2" speed="13.89"/>
+  <edge id="J3_S_to_J3" from="J3_S" to="J3" numLanes="2" speed="13.89"/>
+  <edge id="J3_to_J3_S" from="J3" to="J3_S" numLanes="2" speed="13.89"/>
+</edges>

@@ -113,7 +113,8 @@ def compute_phase_pressure(
 
     starvation_override = max_red_s >= config.max_red_seconds
     if blocked:
-        effective = 0.0 if not starvation_override else max(0.05, best_raw * 0.1)
+        # Never release traffic into a fully blocked downstream movement merely for starvation.
+        effective = 0.0
     else:
         effective = best_raw * penalty
 
