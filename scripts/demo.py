@@ -199,23 +199,92 @@ def run_demo_sim(
     }
 
 
-def run_comparison(net_name: str = "almaty_city", difficulty: str = "hard", gui: bool = True, dur: int = 300, seed: int = 42) -> Dict:
+def run_side_by_side_comparison(
+    net_name: str = "almaty_city",
+    difficulty: str = "hard",
+    gui: bool = True,
+    dur: int = 3600,
+    seed: int = 42,
+) -> Dict:
+    """Run Fixed (left) and PL-ATC V3 (right) in parallel TraCI connections."""
     DEMO_OUT.mkdir(parents=True, exist_ok=True)
-    r_fix = run_demo_sim(net_name, "fixed", gui=gui, dur=dur, seed=seed, difficulty=difficulty)
-    r_v3 = run_demo_sim(net_name, "pl_atc_v3", gui=gui, dur=dur, seed=seed, difficulty=difficulty)
-    w_fix = r_fix.get("mean_waiting_time_s", 0.0)
-    w_v3 = r_v3.get("mean_waiting_time_s", 0.0)
-    diff = round(((w_v3 - w_fix) / max(0.01, w_fix)) * 100.0, 1)
-    comp = {"fixed": r_fix, "pl_atc_v3": r_v3, "wait_diff_pct": diff}
-    (DEMO_OUT / "city_comparison_results.json").write_text(json.dumps(comp, indent=2), encoding="utf-8")
+    net_path = NET_DIR / f"{net_name}.net.xml"
+    sel_path = ROOT / "services" / "optimization" / "configs" / "selected_pl_atc_config.json"
+    sel_params = json.loads(sel_path.read_text(encoding="utf-8"))
 
-    fig, ax = plt.subplots(figsize=(5, 3.5))
-    ax.bar(["Fixed", "PL-ATC V3"], [w_fix, w_v3], color=["#76b7b2", "#59a14f"])
-    ax.set_ylabel("Среднее время ожидания (с)")
-    ax.set_title(f"{net_name} ({difficulty.upper()}): {diff:+.1f}%")
-    fig.tight_layout()
-    fig.savefig(DEMO_OUT / "city_comparison_chart.png", dpi=150)
+    geoms = extract_network_geometries(net_path)
+    progs = extract_native_programs(net_path)
+    execs = {tid: ContinuousTLSExecutor(progs[tid]) for tid in geoms if tid in progs}
+    cols = {tid: TraCIStateCollector(g) for tid, g in geoms.items()}
+    ctrls = {tid: PLATCController(g, _make_cfg(g, progs[tid], sel_params)) for tid, g in geoms.items() if tid in progs}
+
+    with tempfile.TemporaryDirectory() as tmp:
+        rou = Path(tmp) / "demo.rou.xml"
+        n_gen = _generate_demo_routes(net_path, rou, dur=dur, seed=seed, difficulty=difficulty)
+        trip_fix = Path(tmp) / "trip_fix.xml"
+        trip_v3 = Path(tmp) / "trip_v3.xml"
+
+        binary = sumolib.checkBinary("sumo-gui" if gui else "sumo")
+        base_cmd = [
+            binary, "-n", str(net_path), "-r", str(rou),
+            "--seed", str(seed), "--end", str(dur),
+            "--tripinfo-output.write-unfinished", "true",
+            "--no-step-log", "true", "--no-warnings", "true",
+        ]
+        if gui and GUI_SETTINGS.exists():
+            base_cmd += ["--gui-settings-file", str(GUI_SETTINGS), "--start", "--quit-on-end"]
+
+        traci.start(base_cmd + ["--tripinfo-output", str(trip_fix)], label="fixed")
+        traci.start(base_cmd + ["--tripinfo-output", str(trip_v3)], label="adaptive")
+        c_fix = traci.getConnection("fixed")
+        c_v3 = traci.getConnection("adaptive")
+
+        try:
+            for step in range(dur):
+                for tid, ex in execs.items():
+                    st, _ = ex.current_state(step)
+                    c_v3.trafficlight.setRedYellowGreenState(tid, st)
+                c_fix.simulationStep()
+                c_v3.simulationStep()
+
+                if step % 300 == 0:
+                    print(
+                        f"[t={step:4d}s] Fixed active={c_fix.vehicle.getIDCount()} | "
+                        f"PL-ATC V3 active={c_v3.vehicle.getIDCount()}"
+                    )
+
+                for tid, ex in execs.items():
+                    cols[tid].step(c_v3, set(), 1.0)
+                    if (step - ex.program.offset_s) % ex.cycle_seconds == ex.cycle_seconds - 1:
+                        snap = cols[tid].snapshot(c_v3, float(ex.cycle_seconds), float(step))
+                        cols[tid].reset_interval()
+                        plan = ctrls[tid].calculate_plan(snap)
+                        ex.update_green_durations({
+                            ex.green_indices[i]: p.green_seconds
+                            for i, p in enumerate(plan.phases) if i < len(ex.green_indices)
+                        })
+        except (traci.exceptions.FatalTraCIError, KeyboardInterrupt):
+            print("\n[INFO] Сравнение остановлено пользователем.")
+        finally:
+            for conn in (c_fix, c_v3):
+                try:
+                    conn.close()
+                except traci.exceptions.TraCIException:
+                    pass
+
+        m_fix = parse_tripinfo_extended(trip_fix, float(dur))
+        m_v3 = parse_tripinfo_extended(trip_v3, float(dur))
+
+    w_fix = m_fix.get("mean_waiting_time_s", 0.0)
+    w_v3 = m_v3.get("mean_waiting_time_s", 0.0)
+    diff = round(((w_v3 - w_fix) / max(0.01, w_fix)) * 100.0, 1)
+    comp = {"network": net_name, "difficulty": difficulty, "duration_s": dur, "generated_vehicles": n_gen, "fixed": m_fix, "pl_atc_v3": m_v3, "wait_diff_pct": diff}
+    (DEMO_OUT / "city_3600s_comparison.json").write_text(json.dumps(comp, indent=2), encoding="utf-8")
     return comp
+
+
+def run_comparison(net_name: str = "almaty_city", difficulty: str = "hard", gui: bool = True, dur: int = 3600, seed: int = 42) -> Dict:
+    return run_side_by_side_comparison(net_name, difficulty, gui=gui, dur=dur, seed=seed)
 
 
 def main() -> None:
@@ -227,7 +296,7 @@ def main() -> None:
     parser.add_argument("--network", default="almaty_city")
     parser.add_argument("--difficulty", choices=["easy", "normal", "hard", "extreme"], default="normal")
     parser.add_argument("--headless", action="store_true")
-    parser.add_argument("--duration", type=int, default=300)
+    parser.add_argument("--duration", type=int, default=3600)
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
 

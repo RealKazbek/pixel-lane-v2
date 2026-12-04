@@ -1,0 +1,33 @@
+{
+  "network": "almaty_city",
+  "difficulty": "hard",
+  "duration_s": 3600,
+  "generated_vehicles": 6000,
+  "fixed": {
+    "completed_trips": 5295,
+    "unfinished_trips": 704,
+    "mean_waiting_time_s": 109.009,
+    "median_waiting_time_s": 95.0,
+    "p95_waiting_time_s": 266.0,
+    "max_waiting_time_s": 676.0,
+    "avg_travel_time_s": 418.917,
+    "avg_time_loss_s": 165.279,
+    "avg_depart_delay_s": 0.591,
+    "avg_speed_mps": 8.328,
+    "sim_end_s": 3600.0
+  },
+  "pl_atc_v3": {
+    "completed_trips": 5275,
+    "unfinished_trips": 724,
+    "mean_waiting_time_s": 118.244,
+    "median_waiting_time_s": 107.0,
+    "p95_waiting_time_s": 281.0,
+    "max_waiting_time_s": 700.0,
+    "avg_travel_time_s": 430.375,
+    "avg_time_loss_s": 176.391,
+    "avg_depart_delay_s": 0.682,
+    "avg_speed_mps": 8.131,
+    "sim_end_s": 3600.0
+  },
+  "wait_diff_pct": 8.5
+}
