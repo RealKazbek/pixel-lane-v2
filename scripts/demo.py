@@ -1,4 +1,4 @@
-"""Teacher Demonstration Entry Point for Pixel Lane V2 (SUMO GUI + PL-ATC)."""
+"""PIXEL LANE V2 — Teacher Demonstration & Almaty City HARD MODE."""
 
 from __future__ import annotations
 
@@ -8,8 +8,9 @@ import os
 import random
 import sys
 import tempfile
+import time
 from pathlib import Path
-from typing import Dict, List
+from typing import Dict
 
 import matplotlib.pyplot as plt
 import sumolib
@@ -32,6 +33,14 @@ from pl_atc.v4 import NeighborLink, PLATCV4Controller  # noqa: E402
 
 NET_DIR = SIM_DIR / "networks"
 DEMO_OUT = ROOT / "reports" / "demo"
+GUI_SETTINGS = SIM_DIR / "gui_settings.xml"
+
+DIFFICULTY_TRIPS = {
+    "easy": 1000,
+    "normal": 3000,
+    "hard": 6000,
+    "extreme": 8000,
+}
 
 
 def _make_cfg(geom, prog, sel_params: Dict[str, float]) -> PLATCConfig:
@@ -58,43 +67,50 @@ def _generate_demo_routes(
     out_rou: Path,
     dur: int,
     seed: int = 42,
-    scenario: str = "normal",
-) -> None:
+    difficulty: str = "normal",
+) -> int:
     net = sumolib.net.readNet(str(net_path))
     edges = [e for e in net.getEdges() if not e.isSpecial() and e.allows("passenger")]
+    target = DIFFICULTY_TRIPS.get(difficulty, 3000)
+    # Scale for single intersection so it doesn't deadlock
+    if "single" in net_path.stem:
+        target = max(60, target // 15)
+    elif "corridor" in net_path.stem:
+        target = max(150, target // 5)
+    elif "district" in net_path.stem:
+        target = max(300, target // 2)
+
     rng = random.Random(seed)
     od = []
-    for _ in range(400):
+    attempts = 0
+    while len(od) < target and attempts < target * 4:
+        attempts += 1
         u, v = rng.choice(edges), rng.choice(edges)
         if u.getID() != v.getID():
             path, _ = net.getShortestPath(u, v)
             if path and len(path) >= 2:
                 od.append((u.getID(), v.getID()))
 
-    n_trips = {"normal": 120, "high": 240, "asymmetric": 180, "surge": 200, "time_varying": 180}.get(scenario, 120)
-    od = od[:n_trips]
-    lines = ["<routes>", '  <vType id="car" maxSpeed="13.89" color="1,0.8,0"/>']
+    lines = ["<routes>", '  <vType id="car" maxSpeed="13.89"/>']
     for i, (u, v) in enumerate(od):
-        if scenario == "surge" and i > len(od) // 3 and i < 2 * len(od) // 3:
-            dep = round(dur * 0.35 + (i - len(od) // 3) * 0.8, 1)
-        elif scenario == "time_varying":
-            dep = round((i / max(1, len(od))) ** 1.4 * dur, 1)
+        if difficulty == "extreme" and (len(od) // 3 <= i <= 2 * len(od) // 3):
+            dep = round(dur * 0.3 + (i - len(od) // 3) * (dur * 0.25 / max(1, len(od) // 3)), 1)
         else:
             dep = round(i * (dur / max(1, len(od))), 1)
         if dep < dur:
-            lines.append(f'  <trip id="demo_{i}" type="car" depart="{dep}" from="{u}" to="{v}"/>')
+            lines.append(f'  <trip id="v_{i}" type="car" depart="{dep}" from="{u}" to="{v}"/>')
     lines.append("</routes>\n")
     out_rou.write_text("\n".join(lines), encoding="utf-8")
+    return len(od)
 
 
 def run_demo_sim(
     net_name: str,
     algo: str,
     gui: bool = True,
-    dur: int = 240,
+    dur: int = 300,
     seed: int = 42,
-    delay_ms: int = 60,
-    scenario: str = "normal",
+    difficulty: str = "normal",
 ) -> Dict:
     net_path = NET_DIR / f"{net_name}.net.xml"
     sel_path = ROOT / "services" / "optimization" / "configs" / "selected_pl_atc_config.json"
@@ -115,7 +131,7 @@ def run_demo_sim(
 
     with tempfile.TemporaryDirectory() as tmp:
         rou = Path(tmp) / "demo.rou.xml"
-        _generate_demo_routes(net_path, rou, dur=dur, seed=seed, scenario=scenario)
+        n_gen = _generate_demo_routes(net_path, rou, dur=dur, seed=seed, difficulty=difficulty)
         tripinfo = Path(tmp) / "tripinfo.xml"
 
         binary = sumolib.checkBinary("sumo-gui" if gui else "sumo")
@@ -125,10 +141,12 @@ def run_demo_sim(
             "--tripinfo-output", str(tripinfo), "--tripinfo-output.write-unfinished", "true",
             "--no-step-log", "true", "--no-warnings", "true",
         ]
-        if gui:
-            cmd += ["--start", "--quit-on-end", "--delay", str(delay_ms)]
+        if gui and GUI_SETTINGS.exists():
+            cmd += ["--gui-settings-file", str(GUI_SETTINGS), "--start", "--quit-on-end"]
 
         traci.start(cmd)
+        closed = False
+        t0 = time.perf_counter()
         try:
             for step in range(dur):
                 if algo != "fixed":
@@ -136,6 +154,12 @@ def run_demo_sim(
                         st, _ = ex.current_state(step)
                         traci.trafficlight.setRedYellowGreenState(tid, st)
                 traci.simulationStep()
+
+                if step % 30 == 0:
+                    active = traci.vehicle.getIDCount()
+                    arrived = traci.simulation.getArrivedNumber()
+                    print(f"[t={step:4d}s | {net_name} | {algo} | {difficulty.upper()}] TLS={len(execs)} active={active} arrived_step={arrived}")
+
                 if algo != "fixed":
                     for tid, ex in execs.items():
                         cols[tid].step(traci, set(), 1.0)
@@ -154,39 +178,43 @@ def run_demo_sim(
                                 ex.green_indices[i]: p.green_seconds
                                 for i, p in enumerate(plan.phases) if i < len(ex.green_indices)
                             })
-                            if len(geoms) <= 4:
-                                summary = " | ".join(f"{p.phase_id}:{p.green_seconds}s(P={p.effective_pressure:.2f})" for p in plan.phases)
-                                print(f"[t={step:3d}s] TLS {tid}: {summary}")
+        except (traci.exceptions.FatalTraCIError, KeyboardInterrupt):
+            print("\n[INFO] Симуляция остановлена пользователем или SUMO GUI закрыт.")
+            closed = True
         finally:
-            traci.close()
+            if not closed:
+                try:
+                    traci.close()
+                except traci.exceptions.TraCIException:
+                    pass
         metrics = parse_tripinfo_extended(tripinfo, float(dur))
-    return {"network": net_name, "algorithm": algo, "seed": seed, "duration_s": dur, **metrics}
+    return {
+        "network": net_name,
+        "algorithm": algo,
+        "difficulty": difficulty,
+        "generated_vehicles": n_gen,
+        "tls_count": len(execs),
+        "elapsed_s": round(time.perf_counter() - t0, 2),
+        **metrics,
+    }
 
 
-def run_comparison(gui: bool = True, dur: int = 240, seed: int = 42) -> Dict:
+def run_comparison(net_name: str = "almaty_city", difficulty: str = "hard", gui: bool = True, dur: int = 300, seed: int = 42) -> Dict:
     DEMO_OUT.mkdir(parents=True, exist_ok=True)
-    print("\n--- Запуск 1/2: Fixed (Нативный фиксированный) ---")
-    r_fix = run_demo_sim("almaty_single", "fixed", gui=gui, dur=dur, seed=seed)
-    print("\n--- Запуск 2/2: PL-ATC V3 (Адаптивный) ---")
-    r_v3 = run_demo_sim("almaty_single", "pl_atc_v3", gui=gui, dur=dur, seed=seed)
-
+    r_fix = run_demo_sim(net_name, "fixed", gui=gui, dur=dur, seed=seed, difficulty=difficulty)
+    r_v3 = run_demo_sim(net_name, "pl_atc_v3", gui=gui, dur=dur, seed=seed, difficulty=difficulty)
     w_fix = r_fix.get("mean_waiting_time_s", 0.0)
     w_v3 = r_v3.get("mean_waiting_time_s", 0.0)
-    diff_pct = round(((w_v3 - w_fix) / max(0.01, w_fix)) * 100.0, 2)
-
-    comp = {"fixed": r_fix, "pl_atc_v3": r_v3, "wait_diff_pct": diff_pct}
-    (DEMO_OUT / "comparison_results.json").write_text(json.dumps(comp, indent=2), encoding="utf-8")
+    diff = round(((w_v3 - w_fix) / max(0.01, w_fix)) * 100.0, 1)
+    comp = {"fixed": r_fix, "pl_atc_v3": r_v3, "wait_diff_pct": diff}
+    (DEMO_OUT / "city_comparison_results.json").write_text(json.dumps(comp, indent=2), encoding="utf-8")
 
     fig, ax = plt.subplots(figsize=(5, 3.5))
     ax.bar(["Fixed", "PL-ATC V3"], [w_fix, w_v3], color=["#76b7b2", "#59a14f"])
-    ax.set_ylabel("Mean Waiting Time (s)")
-    ax.set_title(f"Almaty Single: Fixed vs PL-ATC V3 ({diff_pct:+.1f}%)")
+    ax.set_ylabel("Среднее время ожидания (с)")
+    ax.set_title(f"{net_name} ({difficulty.upper()}): {diff:+.1f}%")
     fig.tight_layout()
-    fig.savefig(DEMO_OUT / "comparison_chart.png", dpi=150)
-
-    print(f"\n=== ИТОГИ СРАВНЕНИЯ (almaty_single, {dur}s, seed={seed}) ===")
-    print(f"Fixed     : wait={w_fix:.2f}s, completed={r_fix.get('completed_trips')}, unfinished={r_fix.get('unfinished_trips')}")
-    print(f"PL-ATC V3 : wait={w_v3:.2f}s, completed={r_v3.get('completed_trips')}, unfinished={r_v3.get('unfinished_trips')} ({diff_pct:+.1f}%)")
+    fig.savefig(DEMO_OUT / "city_comparison_chart.png", dpi=150)
     return comp
 
 
@@ -194,48 +222,62 @@ def main() -> None:
     os.environ.setdefault("SUMO_HOME", str(ROOT / ".venv" / "lib" / "python3.12" / "site-packages" / "sumo"))
     os.environ["PATH"] = f"{ROOT / '.venv' / 'bin'}:{os.environ.get('PATH', '')}"
 
-    parser = argparse.ArgumentParser(description="Pixel Lane V2 Teacher Demo")
-    parser.add_argument("--mode", choices=["fixed", "v3", "v4", "compare", "district"], default=None)
-    parser.add_argument("--scenario", choices=["normal", "high", "asymmetric", "surge", "time_varying"], default="normal")
-    parser.add_argument("--headless", action="store_true", help="Run without GUI")
-    parser.add_argument("--duration", type=int, default=240)
+    parser = argparse.ArgumentParser(description="PIXEL LANE V2 Demo")
+    parser.add_argument("--mode", choices=["fixed", "v3", "v4", "compare", "district", "city"], default=None)
+    parser.add_argument("--network", default="almaty_city")
+    parser.add_argument("--difficulty", choices=["easy", "normal", "hard", "extreme"], default="normal")
+    parser.add_argument("--headless", action="store_true")
+    parser.add_argument("--duration", type=int, default=300)
+    parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
 
     gui = not args.headless
     if args.mode:
-        if args.mode == "fixed":
-            print(json.dumps(run_demo_sim("almaty_single", "fixed", gui=gui, dur=args.duration), indent=2))
-        elif args.mode == "v3":
-            print(json.dumps(run_demo_sim("almaty_single", "pl_atc_v3", gui=gui, dur=args.duration), indent=2))
-        elif args.mode == "v4":
-            print(json.dumps(run_demo_sim("almaty_single", "pl_atc_v4", gui=gui, dur=args.duration), indent=2))
-        elif args.mode == "compare":
-            run_comparison(gui=gui, dur=args.duration)
+        if args.mode == "city":
+            print(json.dumps(run_demo_sim("almaty_city", "pl_atc_v3", gui=gui, dur=args.duration, seed=args.seed, difficulty=args.difficulty), indent=2))
         elif args.mode == "district":
-            print(json.dumps(run_demo_sim("almaty_district", "pl_atc_v3", gui=gui, dur=args.duration), indent=2))
+            print(json.dumps(run_demo_sim("almaty_district", "pl_atc_v3", gui=gui, dur=args.duration, seed=args.seed, difficulty=args.difficulty), indent=2))
+        elif args.mode == "compare":
+            print(json.dumps(run_comparison(args.network, args.difficulty, gui=gui, dur=args.duration, seed=args.seed), indent=2))
+        else:
+            algo = {"fixed": "fixed", "v3": "pl_atc_v3", "v4": "pl_atc_v4"}[args.mode]
+            print(json.dumps(run_demo_sim(args.network, algo, gui=gui, dur=args.duration, seed=args.seed, difficulty=args.difficulty), indent=2))
         return
 
     while True:
-        print("\n=== PIXEL LANE V2 — Демонстрация для преподавателя ===")
-        print("1. Fixed Traffic Lights (almaty_single)")
-        print("2. PL-ATC V3 Adaptive Traffic Lights (almaty_single)")
-        print("3. PL-ATC V4 Predictive Traffic Lights (almaty_single)")
-        print("4. Fixed vs Adaptive Comparison (almaty_single)")
-        print("5. Almaty District — 25 Traffic Lights (PL-ATC V3)")
+        print("\nPIXEL LANE — INTELLIGENT TRAFFIC CONTROL")
+        print("1. Single Intersection — Fixed")
+        print("2. Single Intersection — Adaptive")
+        print("3. Almaty Corridor")
+        print("4. Almaty District — 25 TLS")
+        print("5. Almaty City — ~142 TLS")
+        print("6. Fixed vs Adaptive — City Comparison")
+        print("7. HARD MODE — Rush Hour")
+        print("8. EXTREME MODE — Traffic Incident")
+        print("9. View Comparison Results")
         print("0. Exit")
-        choice = input("Выберите режим [0-5]: ").strip()
-        if choice == "0":
+        ch = input("Выберите режим [0-9]: ").strip()
+        if ch == "0":
             break
-        elif choice == "1":
+        elif ch == "1":
             run_demo_sim("almaty_single", "fixed", gui=gui, dur=args.duration)
-        elif choice == "2":
+        elif ch == "2":
             run_demo_sim("almaty_single", "pl_atc_v3", gui=gui, dur=args.duration)
-        elif choice == "3":
-            run_demo_sim("almaty_single", "pl_atc_v4", gui=gui, dur=args.duration)
-        elif choice == "4":
-            run_comparison(gui=gui, dur=args.duration)
-        elif choice == "5":
+        elif ch == "3":
+            run_demo_sim("almaty_corridor", "pl_atc_v3", gui=gui, dur=args.duration)
+        elif ch == "4":
             run_demo_sim("almaty_district", "pl_atc_v3", gui=gui, dur=args.duration)
+        elif ch == "5":
+            run_demo_sim("almaty_city", "pl_atc_v3", gui=gui, dur=args.duration, difficulty="normal")
+        elif ch == "6":
+            run_comparison("almaty_city", "hard", gui=gui, dur=args.duration)
+        elif ch == "7":
+            run_demo_sim("almaty_city", "pl_atc_v3", gui=gui, dur=args.duration, difficulty="hard")
+        elif ch == "8":
+            run_demo_sim("almaty_city", "pl_atc_v3", gui=gui, dur=args.duration, difficulty="extreme")
+        elif ch == "9":
+            p = DEMO_OUT / "city_comparison_results.json"
+            print(p.read_text(encoding="utf-8") if p.exists() else "Результаты ещё не сформированы.")
 
 
 if __name__ == "__main__":

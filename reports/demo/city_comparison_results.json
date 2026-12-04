@@ -1,0 +1,41 @@
+{
+  "fixed": {
+    "network": "almaty_city",
+    "algorithm": "fixed",
+    "difficulty": "hard",
+    "generated_vehicles": 6000,
+    "tls_count": 142,
+    "elapsed_s": 5.97,
+    "completed_trips": 338,
+    "unfinished_trips": 5515,
+    "mean_waiting_time_s": 54.208,
+    "median_waiting_time_s": 47.0,
+    "p95_waiting_time_s": 143.0,
+    "max_waiting_time_s": 232.0,
+    "avg_travel_time_s": 148.432,
+    "avg_time_loss_s": 52.548,
+    "avg_depart_delay_s": 1.318,
+    "avg_speed_mps": 8.69,
+    "sim_end_s": 300.0
+  },
+  "pl_atc_v3": {
+    "network": "almaty_city",
+    "algorithm": "pl_atc_v3",
+    "difficulty": "hard",
+    "generated_vehicles": 6000,
+    "tls_count": 142,
+    "elapsed_s": 10.52,
+    "completed_trips": 309,
+    "unfinished_trips": 5543,
+    "mean_waiting_time_s": 58.211,
+    "median_waiting_time_s": 50.0,
+    "p95_waiting_time_s": 148.0,
+    "max_waiting_time_s": 253.0,
+    "avg_travel_time_s": 148.748,
+    "avg_time_loss_s": 56.438,
+    "avg_depart_delay_s": 1.311,
+    "avg_speed_mps": 8.514,
+    "sim_end_s": 300.0
+  },
+  "wait_diff_pct": 7.4
+}
