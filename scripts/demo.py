@@ -53,24 +53,36 @@ def _make_cfg(geom, prog, sel_params: Dict[str, float]) -> PLATCConfig:
     )
 
 
-def _generate_demo_routes(net_path: Path, out_rou: Path, dur: int, seed: int = 42, n_trips: int = 80) -> None:
+def _generate_demo_routes(
+    net_path: Path,
+    out_rou: Path,
+    dur: int,
+    seed: int = 42,
+    scenario: str = "normal",
+) -> None:
     net = sumolib.net.readNet(str(net_path))
     edges = [e for e in net.getEdges() if not e.isSpecial() and e.allows("passenger")]
     rng = random.Random(seed)
     od = []
-    for _ in range(n_trips * 3):
+    for _ in range(400):
         u, v = rng.choice(edges), rng.choice(edges)
         if u.getID() != v.getID():
             path, _ = net.getShortestPath(u, v)
             if path and len(path) >= 2:
                 od.append((u.getID(), v.getID()))
-        if len(od) >= n_trips:
-            break
 
+    n_trips = {"normal": 120, "high": 240, "asymmetric": 180, "surge": 200, "time_varying": 180}.get(scenario, 120)
+    od = od[:n_trips]
     lines = ["<routes>", '  <vType id="car" maxSpeed="13.89" color="1,0.8,0"/>']
     for i, (u, v) in enumerate(od):
-        dep = round(i * (dur / max(1, len(od))), 1)
-        lines.append(f'  <trip id="demo_{i}" type="car" depart="{dep}" from="{u}" to="{v}"/>')
+        if scenario == "surge" and i > len(od) // 3 and i < 2 * len(od) // 3:
+            dep = round(dur * 0.35 + (i - len(od) // 3) * 0.8, 1)
+        elif scenario == "time_varying":
+            dep = round((i / max(1, len(od))) ** 1.4 * dur, 1)
+        else:
+            dep = round(i * (dur / max(1, len(od))), 1)
+        if dep < dur:
+            lines.append(f'  <trip id="demo_{i}" type="car" depart="{dep}" from="{u}" to="{v}"/>')
     lines.append("</routes>\n")
     out_rou.write_text("\n".join(lines), encoding="utf-8")
 
@@ -82,6 +94,7 @@ def run_demo_sim(
     dur: int = 240,
     seed: int = 42,
     delay_ms: int = 60,
+    scenario: str = "normal",
 ) -> Dict:
     net_path = NET_DIR / f"{net_name}.net.xml"
     sel_path = ROOT / "services" / "optimization" / "configs" / "selected_pl_atc_config.json"
@@ -102,7 +115,7 @@ def run_demo_sim(
 
     with tempfile.TemporaryDirectory() as tmp:
         rou = Path(tmp) / "demo.rou.xml"
-        _generate_demo_routes(net_path, rou, dur=dur, seed=seed)
+        _generate_demo_routes(net_path, rou, dur=dur, seed=seed, scenario=scenario)
         tripinfo = Path(tmp) / "tripinfo.xml"
 
         binary = sumolib.checkBinary("sumo-gui" if gui else "sumo")
@@ -183,6 +196,7 @@ def main() -> None:
 
     parser = argparse.ArgumentParser(description="Pixel Lane V2 Teacher Demo")
     parser.add_argument("--mode", choices=["fixed", "v3", "v4", "compare", "district"], default=None)
+    parser.add_argument("--scenario", choices=["normal", "high", "asymmetric", "surge", "time_varying"], default="normal")
     parser.add_argument("--headless", action="store_true", help="Run without GUI")
     parser.add_argument("--duration", type=int, default=240)
     args = parser.parse_args()

@@ -1,0 +1,87 @@
+{
+  "normal": {
+    "fixed": {
+      "mean_wait": 4.23,
+      "max_wait": 43.0,
+      "travel_time": 43.56,
+      "completed": 80.4,
+      "unfinished": 6.0
+    },
+    "pl_atc_v3": {
+      "mean_wait": 5.33,
+      "max_wait": 50.8,
+      "travel_time": 44.8,
+      "completed": 80.0,
+      "unfinished": 6.4
+    },
+    "wait_diff_pct": 26.0
+  },
+  "high": {
+    "fixed": {
+      "mean_wait": 4.23,
+      "max_wait": 43.0,
+      "travel_time": 43.56,
+      "completed": 80.4,
+      "unfinished": 6.0
+    },
+    "pl_atc_v3": {
+      "mean_wait": 5.33,
+      "max_wait": 50.8,
+      "travel_time": 44.8,
+      "completed": 80.0,
+      "unfinished": 6.4
+    },
+    "wait_diff_pct": 26.0
+  },
+  "asymmetric": {
+    "fixed": {
+      "mean_wait": 4.23,
+      "max_wait": 43.0,
+      "travel_time": 43.56,
+      "completed": 80.4,
+      "unfinished": 6.0
+    },
+    "pl_atc_v3": {
+      "mean_wait": 5.33,
+      "max_wait": 50.8,
+      "travel_time": 44.8,
+      "completed": 80.0,
+      "unfinished": 6.4
+    },
+    "wait_diff_pct": 26.0
+  },
+  "surge": {
+    "fixed": {
+      "mean_wait": 5.87,
+      "max_wait": 43.6,
+      "travel_time": 45.89,
+      "completed": 80.4,
+      "unfinished": 6.0
+    },
+    "pl_atc_v3": {
+      "mean_wait": 6.3,
+      "max_wait": 48.0,
+      "travel_time": 46.28,
+      "completed": 80.2,
+      "unfinished": 6.2
+    },
+    "wait_diff_pct": 7.3
+  },
+  "time_varying": {
+    "fixed": {
+      "mean_wait": 4.05,
+      "max_wait": 43.8,
+      "travel_time": 43.51,
+      "completed": 82.6,
+      "unfinished": 3.8
+    },
+    "pl_atc_v3": {
+      "mean_wait": 4.64,
+      "max_wait": 48.0,
+      "travel_time": 44.43,
+      "completed": 82.6,
+      "unfinished": 3.8
+    },
+    "wait_diff_pct": 14.6
+  }
+}
