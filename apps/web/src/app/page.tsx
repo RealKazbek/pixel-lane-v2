@@ -366,6 +366,7 @@ export default function Home() {
               <span className="font-semibold text-cyan-300">Фиксированное управление</span>
               <div className="flex items-center gap-3 font-mono text-xs">
                 <span>На дорогах: {fix?.active_vehicles ?? 0}</span>
+                <span>Очередь: {fix?.total_queue ?? 0}</span>
                 <span>Ожидание: {fix?.mean_wait_s ?? 0} с</span>
                 <span>Скорость: {((fix?.avg_speed_mps ?? 0) * 3.6).toFixed(1)} км/ч</span>
                 <span>Завершено: {fix?.completed_trips ?? 0}</span>
@@ -422,6 +423,7 @@ export default function Home() {
               <span className="font-semibold text-emerald-300">Адаптивное управление PL-ATC</span>
               <div className="flex items-center gap-3 font-mono text-xs">
                 <span>На дорогах: {adp?.active_vehicles ?? 0}</span>
+                <span>Очередь: {adp?.total_queue ?? 0}</span>
                 <span>Ожидание: {adp?.mean_wait_s ?? 0} с</span>
                 <span>Скорость: {((adp?.avg_speed_mps ?? 0) * 3.6).toFixed(1)} км/ч</span>
                 <span>Завершено: {adp?.completed_trips ?? 0}</span>
