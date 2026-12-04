@@ -38,7 +38,7 @@ type PanelData = {
   avg_speed_mps: number;
   mean_wait_s: number;
   total_queue?: number;
-  vehicles: [number, number, number, number?][];
+  edges?: Record<string, [number, number, number, number]>;
   tls: Record<string, { greens?: Record<string, number>; reason?: string; state?: string }>;
 };
 
@@ -48,16 +48,17 @@ export default function Home() {
   const [mode, setMode] = useState("compare");
   const [viewMode, setViewMode] = useState<"split" | "fixed" | "adaptive">("split");
   const [speed, setSpeed] = useState(10);
-  const [vehSize, setVehSize] = useState<"sm" | "md" | "lg">("md");
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [paused, setPaused] = useState(false);
   const [status, setStatus] = useState("idle");
   const [timeS, setTimeS] = useState(0);
   const [panels, setPanels] = useState<Record<string, PanelData>>({});
   const [selectedTls, setSelectedTls] = useState<string | null>(null);
+  const [selectedRoad, setSelectedRoad] = useState<Record<string, string | number> | null>(null);
   const [useOnlineBasemap, setUseOnlineBasemap] = useState(false);
   const [is3D, setIs3D] = useState(true);
   const [presentationMode, setPresentationMode] = useState(false);
+  const baseGeoRef = useRef<GeoJSON.FeatureCollection | null>(null);
 
   const leftRef = useRef<HTMLDivElement | null>(null);
   const rightRef = useRef<HTMLDivElement | null>(null);
@@ -79,6 +80,7 @@ export default function Home() {
       .then((r) => r.json())
       .then((geo) => {
         if (cancelled) return;
+        baseGeoRef.current = geo.roads;
         const coords: [number, number][] = [];
         for (const f of geo.roads.features || []) {
           for (const c of f.geometry.coordinates || []) coords.push(c);
@@ -109,13 +111,27 @@ export default function Home() {
               id: "roads-casing",
               type: "line",
               source: "roads",
-              paint: { "line-color": "#0f172a", "line-width": ["interpolate", ["linear"], ["zoom"], 12, 3, 16, 7] },
+              layout: { "line-cap": "round", "line-join": "round" },
+              paint: { "line-color": "#0f172a", "line-width": ["interpolate", ["linear"], ["zoom"], 12, 4, 16, 9] },
             });
             m.addLayer({
               id: "roads-line",
               type: "line",
               source: "roads",
-              paint: { "line-color": "#334155", "line-width": ["interpolate", ["linear"], ["zoom"], 12, 1.8, 16, 5] },
+              layout: { "line-cap": "round", "line-join": "round" },
+              paint: {
+                "line-color": [
+                  "match",
+                  ["coalesce", ["get", "congestion"], 0],
+                  0, "#22c55e",
+                  1, "#eab308",
+                  2, "#f97316",
+                  3, "#ef4444",
+                  4, "#991b1b",
+                  "#475569",
+                ],
+                "line-width": ["interpolate", ["linear"], ["zoom"], 12, 2.5, 16, 6.5],
+              },
             });
           }
           if (!m.getSource("tls")) {
@@ -131,32 +147,6 @@ export default function Home() {
                 "circle-stroke-color": "#090d16",
               },
             });
-          }
-          if (!m.getSource("vehicles")) {
-            m.addSource("vehicles", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-            const scale = vehSize === "sm" ? 0.45 : vehSize === "lg" ? 0.9 : 0.65;
-            const img = new Image();
-            img.onload = () => {
-              if (!m.hasImage("car-icon")) m.addImage("car-icon", img, { sdf: true });
-              if (!m.getLayer("vehicles-pts")) {
-                m.addLayer({
-                  id: "vehicles-pts",
-                  type: "symbol",
-                  source: "vehicles",
-                  layout: {
-                    "icon-image": "car-icon",
-                    "icon-size": ["interpolate", ["linear"], ["zoom"], 12, scale * 0.6, 16, scale * 1.4],
-                    "icon-rotate": ["get", "angle"],
-                    "icon-rotation-alignment": "map",
-                    "icon-allow-overlap": true,
-                  },
-                  paint: {
-                    "icon-color": ["interpolate", ["linear"], ["get", "speed"], 0, "#ef4444", 4, "#f97316", 8, "#eab308", 12, "#22c55e"],
-                  },
-                });
-              }
-            };
-            img.src = CAR_SVG;
           }
         };
 
@@ -182,6 +172,10 @@ export default function Home() {
             const tid = e.features?.[0]?.properties?.tls_id;
             if (tid) setSelectedTls(tid);
           });
+          m.on("click", "roads-line", (e: maplibregl.MapLayerMouseEvent) => {
+            const props = e.features?.[0]?.properties;
+            if (props) setSelectedRoad(props as Record<string, string | number>);
+          });
           m.on("move", () => {
             if (syncingRef.current) return;
             const other = mapsRef.current[otherKey];
@@ -200,7 +194,7 @@ export default function Home() {
     return () => {
       cancelled = true;
     };
-  }, [network, mode, viewMode, is3D, useOnlineBasemap, vehSize]);
+  }, [network, mode, viewMode, is3D, useOnlineBasemap]);
 
   useEffect(() => {
     if (!sessionId) return;
@@ -213,15 +207,24 @@ export default function Home() {
         setPanels(msg.panels);
         Object.entries(msg.panels as Record<string, PanelData>).forEach(([algo, pdata]) => {
           const m = mapsRef.current[algo] || mapsRef.current["fixed"];
-          const src = m?.getSource("vehicles") as maplibregl.GeoJSONSource | undefined;
-          if (src) {
+          const src = m?.getSource("roads") as maplibregl.GeoJSONSource | undefined;
+          if (src && baseGeoRef.current && pdata.edges) {
             src.setData({
               type: "FeatureCollection",
-              features: pdata.vehicles.map(([lon, lat, spd, ang]) => ({
-                type: "Feature",
-                geometry: { type: "Point", coordinates: [lon, lat] },
-                properties: { speed: spd, angle: ang ?? 0 },
-              })),
+              features: baseGeoRef.current.features.map((f) => {
+                const eid = f.properties?.sumo_edge_id as string;
+                const est = pdata.edges?.[eid];
+                return {
+                  ...f,
+                  properties: {
+                    ...f.properties,
+                    congestion: est ? est[0] : 0,
+                    speed_kmh: est ? est[1] : 50,
+                    veh_count: est ? est[2] : 0,
+                    halting: est ? est[3] : 0,
+                  },
+                };
+              }),
             });
           }
         });
@@ -278,7 +281,20 @@ export default function Home() {
               Разница ожидания: {Number(waitDiff) > 0 ? `+${waitDiff}%` : `${waitDiff}%`}
             </span>
           )}
+          {selectedRoad && (
+        <div className="border-t border-slate-800 bg-slate-900 px-4 py-2 text-sm">
+          <div className="flex items-center justify-between">
+            <span className="font-semibold text-emerald-300">
+              Дорога: {selectedRoad.name || selectedRoad.sumo_edge_id}
+            </span>
+            <button onClick={() => setSelectedRoad(null)} className="text-slate-400 hover:text-white">Закрыть</button>
+          </div>
+          <p className="mt-1 font-mono text-xs text-slate-300">
+            ТС: {selectedRoad.veh_count ?? 0} | Скорость: {selectedRoad.speed_kmh ?? 50} км/ч | Очередь: {selectedRoad.halting ?? 0}
+          </p>
         </div>
+      )}
+    </div>
         {!presentationMode && (
           <div className="flex flex-wrap items-center gap-2">
             <select value={network} onChange={(e) => setNetwork(e.target.value)} className="h-9 rounded border border-slate-700 bg-slate-800 px-2.5">
@@ -305,11 +321,6 @@ export default function Home() {
               <option value={10}>10x</option>
               <option value={50}>Макс.</option>
             </select>
-            <select value={vehSize} onChange={(e) => setVehSize(e.target.value as "sm" | "md" | "lg")} className="h-9 rounded border border-slate-700 bg-slate-800 px-2.5">
-              <option value="sm">ТС: Маленькие</option>
-              <option value="md">ТС: Средние</option>
-              <option value="lg">ТС: Крупные</option>
-            </select>
             <button onClick={() => setUseOnlineBasemap(!useOnlineBasemap)} className="h-9 rounded border border-slate-700 bg-slate-800 px-2.5 hover:bg-slate-700">
               {useOnlineBasemap ? "Онлайн-карта" : "Офлайн-карта"}
             </button>
@@ -331,7 +342,20 @@ export default function Home() {
             <button onClick={stopSim} className="flex h-9 items-center gap-1.5 rounded bg-rose-600 px-3 font-medium hover:bg-rose-500">
               <Square className="h-4 w-4" /> Остановить
             </button>
+            {selectedRoad && (
+        <div className="border-t border-slate-800 bg-slate-900 px-4 py-2 text-sm">
+          <div className="flex items-center justify-between">
+            <span className="font-semibold text-emerald-300">
+              Дорога: {selectedRoad.name || selectedRoad.sumo_edge_id}
+            </span>
+            <button onClick={() => setSelectedRoad(null)} className="text-slate-400 hover:text-white">Закрыть</button>
           </div>
+          <p className="mt-1 font-mono text-xs text-slate-300">
+            ТС: {selectedRoad.veh_count ?? 0} | Скорость: {selectedRoad.speed_kmh ?? 50} км/ч | Очередь: {selectedRoad.halting ?? 0}
+          </p>
+        </div>
+      )}
+    </div>
         )}
       </header>
 
@@ -348,10 +372,49 @@ export default function Home() {
                 <button onClick={() => setViewMode(viewMode === "fixed" ? "split" : "fixed")} className="text-slate-400 hover:text-white">
                   {viewMode === "fixed" ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
                 </button>
-              </div>
-            </div>
-            <div ref={leftRef} className="flex-1" />
+                {selectedRoad && (
+        <div className="border-t border-slate-800 bg-slate-900 px-4 py-2 text-sm">
+          <div className="flex items-center justify-between">
+            <span className="font-semibold text-emerald-300">
+              Дорога: {selectedRoad.name || selectedRoad.sumo_edge_id}
+            </span>
+            <button onClick={() => setSelectedRoad(null)} className="text-slate-400 hover:text-white">Закрыть</button>
           </div>
+          <p className="mt-1 font-mono text-xs text-slate-300">
+            ТС: {selectedRoad.veh_count ?? 0} | Скорость: {selectedRoad.speed_kmh ?? 50} км/ч | Очередь: {selectedRoad.halting ?? 0}
+          </p>
+        </div>
+      )}
+    </div>
+              {selectedRoad && (
+        <div className="border-t border-slate-800 bg-slate-900 px-4 py-2 text-sm">
+          <div className="flex items-center justify-between">
+            <span className="font-semibold text-emerald-300">
+              Дорога: {selectedRoad.name || selectedRoad.sumo_edge_id}
+            </span>
+            <button onClick={() => setSelectedRoad(null)} className="text-slate-400 hover:text-white">Закрыть</button>
+          </div>
+          <p className="mt-1 font-mono text-xs text-slate-300">
+            ТС: {selectedRoad.veh_count ?? 0} | Скорость: {selectedRoad.speed_kmh ?? 50} км/ч | Очередь: {selectedRoad.halting ?? 0}
+          </p>
+        </div>
+      )}
+    </div>
+            <div ref={leftRef} className="flex-1" />
+            {selectedRoad && (
+        <div className="border-t border-slate-800 bg-slate-900 px-4 py-2 text-sm">
+          <div className="flex items-center justify-between">
+            <span className="font-semibold text-emerald-300">
+              Дорога: {selectedRoad.name || selectedRoad.sumo_edge_id}
+            </span>
+            <button onClick={() => setSelectedRoad(null)} className="text-slate-400 hover:text-white">Закрыть</button>
+          </div>
+          <p className="mt-1 font-mono text-xs text-slate-300">
+            ТС: {selectedRoad.veh_count ?? 0} | Скорость: {selectedRoad.speed_kmh ?? 50} км/ч | Очередь: {selectedRoad.halting ?? 0}
+          </p>
+        </div>
+      )}
+    </div>
         )}
         {viewMode !== "fixed" && mode === "compare" && (
           <div className="relative flex flex-col overflow-hidden rounded border border-slate-800">
@@ -365,12 +428,64 @@ export default function Home() {
                 <button onClick={() => setViewMode(viewMode === "adaptive" ? "split" : "adaptive")} className="text-slate-400 hover:text-white">
                   {viewMode === "adaptive" ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
                 </button>
-              </div>
-            </div>
-            <div ref={rightRef} className="flex-1" />
+                {selectedRoad && (
+        <div className="border-t border-slate-800 bg-slate-900 px-4 py-2 text-sm">
+          <div className="flex items-center justify-between">
+            <span className="font-semibold text-emerald-300">
+              Дорога: {selectedRoad.name || selectedRoad.sumo_edge_id}
+            </span>
+            <button onClick={() => setSelectedRoad(null)} className="text-slate-400 hover:text-white">Закрыть</button>
           </div>
+          <p className="mt-1 font-mono text-xs text-slate-300">
+            ТС: {selectedRoad.veh_count ?? 0} | Скорость: {selectedRoad.speed_kmh ?? 50} км/ч | Очередь: {selectedRoad.halting ?? 0}
+          </p>
+        </div>
+      )}
+    </div>
+              {selectedRoad && (
+        <div className="border-t border-slate-800 bg-slate-900 px-4 py-2 text-sm">
+          <div className="flex items-center justify-between">
+            <span className="font-semibold text-emerald-300">
+              Дорога: {selectedRoad.name || selectedRoad.sumo_edge_id}
+            </span>
+            <button onClick={() => setSelectedRoad(null)} className="text-slate-400 hover:text-white">Закрыть</button>
+          </div>
+          <p className="mt-1 font-mono text-xs text-slate-300">
+            ТС: {selectedRoad.veh_count ?? 0} | Скорость: {selectedRoad.speed_kmh ?? 50} км/ч | Очередь: {selectedRoad.halting ?? 0}
+          </p>
+        </div>
+      )}
+    </div>
+            <div ref={rightRef} className="flex-1" />
+            {selectedRoad && (
+        <div className="border-t border-slate-800 bg-slate-900 px-4 py-2 text-sm">
+          <div className="flex items-center justify-between">
+            <span className="font-semibold text-emerald-300">
+              Дорога: {selectedRoad.name || selectedRoad.sumo_edge_id}
+            </span>
+            <button onClick={() => setSelectedRoad(null)} className="text-slate-400 hover:text-white">Закрыть</button>
+          </div>
+          <p className="mt-1 font-mono text-xs text-slate-300">
+            ТС: {selectedRoad.veh_count ?? 0} | Скорость: {selectedRoad.speed_kmh ?? 50} км/ч | Очередь: {selectedRoad.halting ?? 0}
+          </p>
+        </div>
+      )}
+    </div>
         )}
-      </div>
+        {selectedRoad && (
+        <div className="border-t border-slate-800 bg-slate-900 px-4 py-2 text-sm">
+          <div className="flex items-center justify-between">
+            <span className="font-semibold text-emerald-300">
+              Дорога: {selectedRoad.name || selectedRoad.sumo_edge_id}
+            </span>
+            <button onClick={() => setSelectedRoad(null)} className="text-slate-400 hover:text-white">Закрыть</button>
+          </div>
+          <p className="mt-1 font-mono text-xs text-slate-300">
+            ТС: {selectedRoad.veh_count ?? 0} | Скорость: {selectedRoad.speed_kmh ?? 50} км/ч | Очередь: {selectedRoad.halting ?? 0}
+          </p>
+        </div>
+      )}
+    </div>
 
       {selectedTls && (
         <div className="border-t border-slate-800 bg-slate-900 px-4 py-2 text-sm">
@@ -379,9 +494,48 @@ export default function Home() {
               <Info className="h-4 w-4" /> Инспектор светофора: {selectedTls}
             </span>
             <button onClick={() => setSelectedTls(null)} className="text-slate-400 hover:text-white">Закрыть</button>
+            {selectedRoad && (
+        <div className="border-t border-slate-800 bg-slate-900 px-4 py-2 text-sm">
+          <div className="flex items-center justify-between">
+            <span className="font-semibold text-emerald-300">
+              Дорога: {selectedRoad.name || selectedRoad.sumo_edge_id}
+            </span>
+            <button onClick={() => setSelectedRoad(null)} className="text-slate-400 hover:text-white">Закрыть</button>
           </div>
+          <p className="mt-1 font-mono text-xs text-slate-300">
+            ТС: {selectedRoad.veh_count ?? 0} | Скорость: {selectedRoad.speed_kmh ?? 50} км/ч | Очередь: {selectedRoad.halting ?? 0}
+          </p>
+        </div>
+      )}
+    </div>
           <p className="mt-1 text-slate-300">
             {adp?.tls?.[selectedTls]?.reason || "Нажмите «Запустить» для просмотра решений алгоритма в реальном времени."}
+          </p>
+          {selectedRoad && (
+        <div className="border-t border-slate-800 bg-slate-900 px-4 py-2 text-sm">
+          <div className="flex items-center justify-between">
+            <span className="font-semibold text-emerald-300">
+              Дорога: {selectedRoad.name || selectedRoad.sumo_edge_id}
+            </span>
+            <button onClick={() => setSelectedRoad(null)} className="text-slate-400 hover:text-white">Закрыть</button>
+          </div>
+          <p className="mt-1 font-mono text-xs text-slate-300">
+            ТС: {selectedRoad.veh_count ?? 0} | Скорость: {selectedRoad.speed_kmh ?? 50} км/ч | Очередь: {selectedRoad.halting ?? 0}
+          </p>
+        </div>
+      )}
+    </div>
+      )}
+      {selectedRoad && (
+        <div className="border-t border-slate-800 bg-slate-900 px-4 py-2 text-sm">
+          <div className="flex items-center justify-between">
+            <span className="font-semibold text-emerald-300">
+              Дорога: {selectedRoad.name || selectedRoad.sumo_edge_id}
+            </span>
+            <button onClick={() => setSelectedRoad(null)} className="text-slate-400 hover:text-white">Закрыть</button>
+          </div>
+          <p className="mt-1 font-mono text-xs text-slate-300">
+            ТС: {selectedRoad.veh_count ?? 0} | Скорость: {selectedRoad.speed_kmh ?? 50} км/ч | Очередь: {selectedRoad.halting ?? 0}
           </p>
         </div>
       )}

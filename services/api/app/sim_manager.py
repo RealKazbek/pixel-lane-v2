@@ -166,26 +166,43 @@ class SimulationManager:
                                         "state": conn.trafficlight.getRedYellowGreenState(tid),
                                     }
 
-                    # Stream frame at ~5Hz or every step
+                    # Stream edge-level 2GIS congestion without individual vehicle markers
                     frame_panels: Dict[str, Any] = {}
+                    sim_edges = [e for e in net.getEdges() if not e.isSpecial()]
                     for a in algos:
                         conn = conns[a]
                         vids = conn.vehicle.getIDList()
-                        vehs = []
                         speeds = []
                         waits = []
                         halting = 0
                         for vid in vids[:800]:
-                            x, y = conn.vehicle.getPosition(vid)
-                            lon, lat = net.convertXY2LonLat(x, y)
                             spd = conn.vehicle.getSpeed(vid)
-                            ang = conn.vehicle.getAngle(vid)
                             wt = conn.vehicle.getWaitingTime(vid)
                             speeds.append(spd)
                             waits.append(wt)
                             if spd < 0.1:
                                 halting += 1
-                            vehs.append([round(lon, 5), round(lat, 5), round(spd, 2), round(ang, 1)])
+
+                        edge_states: Dict[str, List[Any]] = {}
+                        for e in sim_edges:
+                            eid = e.getID()
+                            vc = conn.edge.getLastStepVehicleNumber(eid)
+                            if vc == 0:
+                                continue
+                            espd = conn.edge.getLastStepMeanSpeed(eid)
+                            ehalt = conn.edge.getLastStepHaltingNumber(eid)
+                            ratio = espd / max(1.0, e.getSpeed())
+                            if ehalt >= 3 or ratio < 0.10:
+                                lvl = 4
+                            elif ratio < 0.25:
+                                lvl = 3
+                            elif ratio < 0.50:
+                                lvl = 2
+                            elif ratio < 0.75:
+                                lvl = 1
+                            else:
+                                lvl = 0
+                            edge_states[eid] = [lvl, round(espd * 3.6, 1), vc, ehalt]
 
                         frame_panels[a] = {
                             "active_vehicles": len(vids),
@@ -193,7 +210,7 @@ class SimulationManager:
                             "avg_speed_mps": round(sum(speeds) / len(speeds), 2) if speeds else 0.0,
                             "mean_wait_s": round(sum(waits) / len(waits), 2) if waits else 0.0,
                             "total_queue": halting,
-                            "vehicles": vehs,
+                            "edges": edge_states,
                             "tls": tls_decisions[a],
                         }
 
