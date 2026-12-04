@@ -1,0 +1,9 @@
+{
+  "alpha_queue": 0.17950235228172587,
+  "beta_demand": 0.3914510127858222,
+  "gamma_wait": 0.3061182182944357,
+  "delta_speed": 0.12292841663801622,
+  "spillback_exponent_k": 1.0460652415485279,
+  "ema_alpha": 0.20919616423534187,
+  "downstream_block_threshold": 0.7145209030420498
+}

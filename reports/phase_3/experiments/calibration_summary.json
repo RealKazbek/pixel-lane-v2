@@ -1,0 +1,17 @@
+{
+  "study_name": "pl_atc_tpe_s42",
+  "n_trials_total": 20,
+  "best_value": 1.0794306666666666,
+  "selected_params": {
+    "alpha_queue": 0.17950235228172587,
+    "beta_demand": 0.3914510127858222,
+    "gamma_wait": 0.3061182182944357,
+    "delta_speed": 0.12292841663801622,
+    "spillback_exponent_k": 1.0460652415485279,
+    "ema_alpha": 0.20919616423534187,
+    "downstream_block_threshold": 0.7145209030420498
+  },
+  "config_hash": "9d9bede69ab5b463dc21aa8a583a04f0f6f8fc0af95be0db9590e05b5a31857b",
+  "splits_hash": "2a039cb7c31014e028667092f6c65fbbb3b4d07fac840b248c7197956add6315",
+  "elapsed_s": 133.74
+}
