@@ -1,0 +1,37 @@
+{
+  "fixed": {
+    "network": "almaty_single",
+    "algorithm": "fixed",
+    "seed": 42,
+    "duration_s": 240,
+    "completed_trips": 40,
+    "unfinished_trips": 10,
+    "mean_waiting_time_s": 3.34,
+    "median_waiting_time_s": 0.0,
+    "p95_waiting_time_s": 33.0,
+    "max_waiting_time_s": 40.0,
+    "avg_travel_time_s": 44.825,
+    "avg_time_loss_s": 8.553,
+    "avg_depart_delay_s": 0.58,
+    "avg_speed_mps": 7.283,
+    "sim_end_s": 240.0
+  },
+  "pl_atc_v3": {
+    "network": "almaty_single",
+    "algorithm": "pl_atc_v3",
+    "seed": 42,
+    "duration_s": 240,
+    "completed_trips": 41,
+    "unfinished_trips": 9,
+    "mean_waiting_time_s": 4.86,
+    "median_waiting_time_s": 0.0,
+    "p95_waiting_time_s": 33.0,
+    "max_waiting_time_s": 41.0,
+    "avg_travel_time_s": 48.366,
+    "avg_time_loss_s": 12.152,
+    "avg_depart_delay_s": 0.6,
+    "avg_speed_mps": 6.829,
+    "sim_end_s": 240.0
+  },
+  "wait_diff_pct": 45.51
+}
