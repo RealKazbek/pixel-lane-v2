@@ -5,6 +5,10 @@ import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { Play, Pause, Square, Activity, Info } from "lucide-react";
 
+if (typeof window !== "undefined") {
+  maplibregl.setWorkerUrl("/maplibre-gl-csp-worker.js");
+}
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 const WS_URL = API_URL.replace(/^http/, "ws");
 
@@ -24,6 +28,7 @@ export default function Home() {
   const [speed, setSpeed] = useState(5);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [paused, setPaused] = useState(false);
+  const [status, setStatus] = useState("idle");
   const [timeS, setTimeS] = useState(0);
   const [panels, setPanels] = useState<Record<string, PanelData>>({});
   const [selectedTls, setSelectedTls] = useState<string | null>(null);
@@ -83,6 +88,7 @@ export default function Home() {
     const ws = new WebSocket(`${WS_URL}/ws/simulation/${sessionId}`);
     ws.onmessage = (ev) => {
       const msg = JSON.parse(ev.data);
+      if (msg.status) setStatus(msg.status);
       if (msg.time_s !== undefined) setTimeS(msg.time_s);
       if (msg.panels) {
         setPanels(msg.panels);
@@ -135,6 +141,7 @@ export default function Home() {
           <Activity className="h-4 w-4 text-sky-400" />
           <span>PIXEL LANE V2 — Almaty Live SUMO</span>
           <span className="rounded bg-slate-800 px-2 py-0.5 text-sky-300">t = {timeS}s</span>
+          <span className="rounded bg-slate-800 px-2 py-0.5 text-amber-300">{status}</span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <select value={network} onChange={(e) => setNetwork(e.target.value)} className="rounded bg-slate-800 px-2 py-1">

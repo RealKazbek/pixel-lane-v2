@@ -104,8 +104,13 @@ class SimulationManager:
                     ctrls[a][tid] = PLATCV4Controller(g, cfg) if a == "pl_atc_v4" else PLATCController(g, cfg)
 
         with tempfile.TemporaryDirectory() as tmp:
-            rou = Path(tmp) / "web_demo.rou.xml"
-            _generate_demo_routes(net_path, rou, dur=sess.duration_s, seed=sess.seed, difficulty=sess.difficulty)
+            cache_dir = Path("/tmp/pixel_lane_routes_cache")
+            cache_dir.mkdir(parents=True, exist_ok=True)
+            rou = cache_dir / f"{sess.network}_{sess.difficulty}_{sess.duration_s}_{sess.seed}.rou.xml"
+            if not rou.exists():
+                sess.latest_frame = {"session_id": sess.session_id, "status": "preparing_routes", "time_s": 0}
+                _generate_demo_routes(net_path, rou, dur=sess.duration_s, seed=sess.seed, difficulty=sess.difficulty)
+            sess.latest_frame = {"session_id": sess.session_id, "status": "initializing_sumo", "time_s": 0}
             sumo_bin = sumolib.checkBinary("sumo")
             conns: Dict[str, Any] = {}
             tls_decisions: Dict[str, Dict[str, Any]] = {a: {} for a in algos}
@@ -189,6 +194,7 @@ class SimulationManager:
 
                     sess.latest_frame = {
                         "session_id": sess.session_id,
+                        "status": "paused" if sess.paused else "running",
                         "time_s": step,
                         "duration_s": sess.duration_s,
                         "paused": sess.paused,
