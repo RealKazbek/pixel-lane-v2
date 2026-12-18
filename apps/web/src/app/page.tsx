@@ -130,14 +130,20 @@ export default function DashboardPage() {
               type: "line",
               source: "roads",
               layout: { "line-cap": "round", "line-join": "round" },
-              paint: { "line-color": "#0f172a", "line-width": 5.5 },
+              paint: {
+                "line-color": "#0f172a",
+                "line-width": ["interpolate", ["exponential", 1.5], ["zoom"], 10, 2, 14, 7, 17, 18],
+              },
             });
             m.addLayer({
               id: "roads-line",
               type: "line",
               source: "roads",
               layout: { "line-cap": "round", "line-join": "round" },
-              paint: { "line-color": "#22c55e", "line-width": 2.5 },
+              paint: {
+                "line-color": "#22c55e",
+                "line-width": ["interpolate", ["exponential", 1.5], ["zoom"], 10, 1, 14, 3.5, 17, 10],
+              },
             });
             m.addSource("tls", { type: "geojson", data: geo.tls });
             m.addLayer({
