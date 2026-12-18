@@ -1,87 +1,175 @@
-# Pixel Lane V2
+# Pixel Lane — Intelligent Urban Traffic Control & Digital Twin
 
-A clean graduation-project foundation for intelligent traffic analysis and adaptive signal control.
+**Pixel Lane** is a graduation (diploma) project for intelligent urban traffic analysis, adaptive signal control (**PL-ATC V1–V4**), microscopic traffic simulation (**SUMO + TraCI**) on real **Almaty** road networks, **YOLO11 + ByteTrack** computer vision, **Optuna** hyperparameter optimization, and **ESP32 / Wokwi** hardware-in-the-loop prototyping.
 
-## Architecture
+---
 
-- `apps/web`: Next.js 16 / TypeScript / Tailwind dashboard
-- `services/api`: FastAPI / SQLAlchemy / PostgreSQL API
-- `services/vision`: YOLO11 detection, ByteTrack tracking, direction-aware counting lines, accuracy check against a manual count — [README](services/vision/README.md)
-- `services/controller`: fixed and adaptive signal plans with min/max green, yellow, all-red, conflict and starvation checks — [README](services/controller/README.md)
-- `services/simulation`: SUMO + TraCI experiments, fixed vs demand-tuned fixed vs adaptive, seeded and reproducible — [README](services/simulation/README.md)
-- `scripts/run_pipeline.py`: end-to-end demo (video → counts → signal plan → simulations → charts)
-- `docs/contracts.md`: JSON contracts between Vision, Controller, Simulation and the API
-- `infra`: Docker-related configuration
+## System Architecture
 
-The web dashboard and API serve a simple health/traffic demo endpoint. **API demo values are synthetic and are not real traffic measurements.** The analysis services run as standalone Python modules; they are not yet wired into the API. No live traffic-light actuation is implemented.
+```mermaid
+flowchart LR
+    subgraph Vision["Computer Vision (services/vision)"]
+        V1[YOLO11 Detection] --> V2[ByteTrack Tracking] --> V3[Direction-Aware Counting]
+    end
 
-## Analysis pipeline (Vision → Controller → Simulation)
+    subgraph Control["Adaptive Control (services/controller)"]
+        C1[PL-ATC V1-V4] --> C2[Safety Interlocks: Min/Max Green, Yellow, All-Red]
+    end
 
-Prerequisite: Python 3.12.
+    subgraph Sim["Simulation & Optimization"]
+        S1[SUMO + TraCI] --> S2[Almaty OSM Networks]
+        S3[Optuna Tuning] --> C1
+    end
 
-```sh
-python3.12 -m venv .venv
-source .venv/bin/activate              # Windows: .venv\Scripts\activate
-pip install -r requirements-analysis.txt
-python scripts/run_pipeline.py --download-video
+    subgraph Platform["Web Digital Twin & API"]
+        API[FastAPI + WebSocket] --> DB[(PostgreSQL + PostGIS)]
+        WEB[Next.js 16 + MapLibre 3D] <--> API
+    end
+
+    subgraph Hardware["Hardware Prototype (hardware/wokwi-r03)"]
+        ESP[ESP32 Firmware] --> WOK[Wokwi R03 Traffic Light Model]
+    end
+
+    Vision --> Control
+    Control <--> Sim
+    Sim <--> API
+    API -.-> Hardware
 ```
 
-About 2–5 minutes on an Apple M-series laptop (`--device mps`); the first run is slower. It downloads the CC BY-SA 4.0 test video (~82 MB) and YOLO weights (~5 MB) on the first run, then:
+---
 
-1. detects, tracks and counts vehicles → `outputs/tracks.mp4`, `outputs/counts.json`, `outputs/counts_review.mp4`;
-2. compares the count with a manual count → `outputs/evaluation.json`;
-3. computes fixed and adaptive signal plans → `outputs/demo/plan_*.json`;
-4. runs SUMO scenarios S1–S3 in three modes with seeds 1–3 → `outputs/demo/simulation/`;
-5. writes `outputs/demo/summary.md` with all numbers and charts.
+## Technology Stack
 
-`--reuse-tracks` skips YOLO when `outputs/tracks.csv` exists, `--sumo-gui` opens a SUMO window at the end. Each module also runs on its own; see its README.
+| Layer | Technologies |
+| :--- | :--- |
+| **Frontend (Digital Twin)** | Next.js 16 (Turbopack), React, TypeScript, Tailwind CSS, MapLibre GL, Three.js |
+| **Backend API** | FastAPI, Uvicorn, WebSockets, SQLAlchemy, Pydantic |
+| **Database** | PostgreSQL 16 + PostGIS 3.4 |
+| **Adaptive Control** | Python 3.12, PL-ATC (V1–V4), Fixed & Actuated Signal Plans |
+| **Simulation** | Eclipse SUMO, TraCI, OpenStreetMap (OSM) Almaty Networks |
+| **Optimization** | Optuna (multi-objective hyperparameter calibration) |
+| **Computer Vision** | Ultralytics YOLO11, ByteTrack, OpenCV |
+| **Hardware & IoT** | ESP32 (PlatformIO / Arduino), Wokwi Simulator, Custom Traffic Light Chips |
+| **Infrastructure** | Docker, Docker Compose v2, Pytest |
 
-Tests (101 in total):
+---
 
-```sh
-(cd services/vision && python -m pytest -q)
-(cd services/controller && python -m pytest -q)
-(cd services/simulation && python -m pytest -q)
+## Screenshots
+
+| 3D Digital Twin (Almaty) | Side-by-Side Comparison |
+| :---: | :---: |
+| ![3D Digital Twin](reports/demo/screenshots/web/08_3d_digital_twin_ru.png) | ![Side-by-Side Comparison](reports/demo/screenshots/web/05_side_by_side_hard_1440x900.png) |
+
+| City Congestion Overview | PL-ATC V3 vs V4 (Almaty) |
+| :---: | :---: |
+| ![City Congestion](reports/demo/screenshots/web/10_2gis_congestion_ru.png) | ![PL-ATC V3 vs V4](reports/phase_5a/experiments/v3_vs_v4_almaty.png) |
+
+---
+
+## Repository Structure
+
+```text
+pixel-lane-v2/
+├── apps/web/                  # Next.js 16 + MapLibre 3D + Three.js Digital Twin UI
+├── services/
+│   ├── api/                   # FastAPI + WebSocket + PostGIS backend
+│   ├── controller/            # PL-ATC V1–V4 adaptive signal control & safety interlocks
+│   ├── simulation/            # SUMO + TraCI runners, Almaty networks, scenarios
+│   ├── optimization/          # Optuna hyperparameter search & ablation studies
+│   └── vision/                # YOLO11 + ByteTrack vehicle detection & counting
+├── hardware/wokwi-r03/        # ESP32 firmware (PlatformIO), Wokwi diagrams & pinouts
+├── scripts/                   # End-to-end pipeline, demo scripts, dev helpers
+├── docs/                      # Architecture & JSON data contracts
+├── reports/                   # Phase 2–5a research reports, audits, & benchmarks
+├── docker-compose.yml         # PostgreSQL/PostGIS, FastAPI, and Next.js stack
+└── requirements-analysis.txt  # Python dependencies for analysis & simulation
 ```
 
-### Results so far
+---
 
-- **Vision** (test video, 17–47 s): 15 of 17 manually counted vehicles found, no false counts (precision 1.0, recall 0.88). The two misses were hidden by foreground traffic.
-- **Simulation** (5 seeds, 30 min each): adaptive cuts waiting time by 8–51 % against an equal-split fixed plan, but with steady demand a fixed plan tuned to the known average demand is 5–6 % better than adaptive. Details and limits: [simulation README](services/simulation/README.md).
+## Installation & Quick Start
 
-## Quick start (Docker)
+### 1. Docker Compose (Full Stack)
 
 Prerequisite: Docker with Compose v2.
 
-```sh
-cp .env.example .env
+```bash
+cp .env.example .env   # if present, or configure environment variables
 docker compose up --build
 ```
 
-Open:
-- Web: http://localhost:3000
-- API documentation: http://localhost:8000/docs
-- API health: http://localhost:8000/api/v1/health
+- **Web Dashboard**: `http://localhost:3000`
+- **API Docs (Swagger)**: `http://localhost:8000/docs`
+- **API Health**: `http://localhost:8000/api/v1/health`
 
-If Docker is not available, start services separately using `services/api/requirements.txt` and `apps/web/package.json`.
+### 2. Local Development (Python + Node.js)
 
-## Endpoints
+**Backend & Analysis Services (Python 3.12):**
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements-analysis.txt
+```
 
-- `GET /api/v1/health` — API health
-- `GET /api/v1/intersections` — demo intersections
-- `GET /api/v1/intersections/{intersection_id}/metrics` — synthetic demonstration traffic data
+**Frontend (Next.js):**
+```bash
+cd apps/web
+npm install
+npm run dev
+```
 
-## Next implementation milestones
+---
 
-1. Define intersection geometry and database migrations.
-2. Import OSM / connect MapLibre map.
-3. ~~Build reproducible video-processing pipeline (YOLO + tracking, counting lines, validated ground truth).~~ Done — `services/vision`.
-4. Add measured traffic metrics, timestamps, camera IDs and data provenance (needs an Almaty video with all approaches visible and a static camera).
-5. ~~Connect SUMO and compare fixed-time vs adaptive with seeded demand.~~ Done — `services/simulation`. Next: time-varying (peak) demand, smoothing in adaptive, real Almaty geometry.
-6. ~~Implement a constrained safe control state machine with min-green, yellow and all-red.~~ Done — `services/controller`.
-7. Wire the analysis services into the API using `docs/contracts.md`.
-8. Optional: connect ESP32 to a **bench-top demo only**, never to real public traffic controllers.
+## Simulation & Optimization Instructions
 
-## Safety
+### End-to-End Analysis Pipeline (Vision → Controller → Simulation)
+```bash
+python scripts/run_pipeline.py --download-video
+```
+This runs YOLO11 + ByteTrack on the test video, computes fixed vs. adaptive signal plans, executes SUMO scenarios, and outputs charts and summaries to `outputs/demo/`.
 
-No real traffic signal should be connected to this student prototype. Adaptive timing must be evaluated in simulation and hardware models only, with fixed safety interlocks.
+### Running SUMO & Almaty Scenarios
+See [`services/simulation/README.md`](services/simulation/README.md) for detailed instructions on running seeded SUMO + TraCI experiments across synthetic grids and Almaty OSM networks (`almaty_full.net.xml`).
+
+---
+
+## Hardware Integration (ESP32 & Wokwi)
+
+The [`hardware/wokwi-r03/`](hardware/wokwi-r03/README.md) directory contains the **R03** intersection hardware prototype:
+- **Firmware**: PlatformIO-based ESP32 controller (`platformio.ini`, `src/`)
+- **Simulation**: Wokwi circuit diagram (`diagram.json`, `wokwi.toml`, `chips/`)
+- **Physical Model Blueprints**: Pinout tables (`head_pinout.csv`), layout schematics (`r03-layout.svg`, `r03-layout.png`, `layout.json`), and test results (`TEST_RESULTS.md`).
+
+> **Safety Notice:** No real public traffic signal controller should ever be connected to this student prototype. All adaptive timing is evaluated strictly in simulation and bench-top hardware models with fixed safety interlocks.
+
+---
+
+## Research Methodology & Verified Results
+
+The project was developed and validated iteratively across five documented phases in [`reports/`](reports/):
+- **Phase 2** ([`reports/phase_2/`](reports/phase_2/)): SUMO + TraCI integration, geometry/traffic-state adapters, and safety validation.
+- **Phase 3** ([`reports/phase_3/`](reports/phase_3/)): Optuna hyperparameter optimization, objective functions, and ablation studies.
+- **Phase 4** ([`reports/phase_4/`](reports/phase_4/)): OpenStreetMap (OSM) import pipeline and Almaty road network calibration.
+- **Phase 5a** ([`reports/phase_5a/`](reports/phase_5a/)): PL-ATC V4 arrival prediction, network coordination, and V3 vs. V4 Almaty benchmarks.
+- **System Audit** ([`reports/audit/`](reports/audit/)): Comprehensive code, vision, simulation, and graduation readiness audits.
+
+### Automated Test & Build Verification
+- **Python Test Suites** (`pytest`): **135 tests passed**
+  - `services/api`: 3 passed
+  - `services/controller`: 41 passed
+  - `services/optimization`: 4 passed
+  - `services/simulation`: 37 passed
+  - `services/vision`: 50 passed
+- **Frontend Production Build** (`apps/web`): `npm run build` (Next.js 16.0.1 Turbopack) **succeeded**.
+
+---
+
+## Team Contributions
+
+- **Kazbek (`RealKazbek`)** — System Architecture, PL-ATC V1–V4 Algorithms, SUMO/TraCI & Almaty Network Simulation, Optuna Optimization, FastAPI Backend, Next.js 3D Digital Twin, and ESP32/Wokwi Hardware Integration.
+
+---
+
+## License
+
+This project is licensed under the terms of the [LICENSE](LICENSE) file.

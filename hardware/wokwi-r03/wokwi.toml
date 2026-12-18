@@ -1,0 +1,12 @@
+[wokwi]
+version = 1
+firmware = ".pio/build/wokwi/firmware.bin"
+elf = ".pio/build/wokwi/firmware.elf"
+
+[[chip]]
+name = "traffic-light"
+binary = "chips/traffic-light.chip.wasm"
+
+[[chip]]
+name = "74hct14"
+binary = "chips/74hct14.chip.wasm"

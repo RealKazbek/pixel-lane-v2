@@ -1,0 +1,5 @@
+{
+  "name": "Traffic Light · Common Anode",
+  "pins": ["COM", "", "R", "Y", "G", ""],
+  "display": {"width": 24, "height": 61}
+}

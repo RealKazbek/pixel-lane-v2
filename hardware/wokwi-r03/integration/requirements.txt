@@ -1,0 +1,6 @@
+eclipse-sumo==1.29.0
+traci==1.29.0
+sumolib==1.29.0
+fastapi==0.141.1
+uvicorn==0.52.1
+pyproj>=3.6,<4

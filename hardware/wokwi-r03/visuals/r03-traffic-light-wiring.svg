@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="297mm" height="209.58mm" viewBox="0 0 1240 875">
+<rect x="0" y="0" width="1240" height="875" rx="0" fill="#fff" stroke="none"/>
+<rect x="0" y="0" width="1240" height="120" rx="0" fill="#132b40" stroke="none"/>
+<text x="42" y="40" font-family="DejaVu Sans" font-size="17" fill="#99cce0" font-weight="700">PIXEL LANE  /  R03  /  600 × 600 ММ</text>
+<text x="42" y="79" font-family="DejaVu Sans" font-size="34" fill="#fff" font-weight="700">Готовые светофоры: 14 головок × 3 цвета</text>
+<text x="45" y="106" font-family="DejaVu Sans" font-size="16" fill="#d0e6f0" font-weight="400">Два банка по семь головок  •  Шесть 74HC595N  •  42 независимых канала</text>
+<path d="M42 831L1198 831" stroke="#ccd9e5" stroke-width="1"/>
+<text x="42" y="854" font-family="DejaVu Sans" font-size="14" fill="#47667c" font-weight="400">ABAYA  /  ЭЛЕКТРОМОНТАЖ  /  5 В DC</text>
+<text x="1145" y="854" font-family="DejaVu Sans" font-size="14" fill="#47667c" font-weight="400">2 / 2</text>
+<rect x="43" y="145" width="365" height="229" rx="8" fill="#f1f6fa" stroke="#ccd9e5"/>
+<text x="58" y="174" font-family="DejaVu Sans" font-size="19" fill="#183047" font-weight="700">U2 · 74HCT14D, один инвертор</text>
+<text x="58" y="203" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">GPIO23 → 1 / 2 → SER</text>
+<text x="58" y="228" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">GPIO18 → 3 / 4 → SRCLK</text>
+<text x="58" y="253" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">GPIO19 → 5 / 6 → RCLK</text>
+<text x="58" y="278" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">GPIO21 → 9 / 8 → /OE</text>
+<text x="58" y="303" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">10 кΩ вниз: GPIO23, GPIO21.</text>
+<text x="58" y="328" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">10 кΩ на 3,3 В: GPIO18, GPIO19.</text>
+<text x="58" y="353" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">Входы 11,13 → GND; выходы NC.</text>
+<rect x="440" y="145" width="757" height="229" rx="8" fill="#f1f6fa" stroke="#ccd9e5"/>
+<text x="455" y="174" font-family="DejaVu Sans" font-size="19" fill="#183047" font-weight="700">U3–U8 · 74HC595N (DIP16) · два банка по 3 ИС</text>
+<text x="455" y="203" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">16 → +5 В; 8 → GND; 10 (/SRCLR) → +5 В; 100 nF на каждую ИС.</text>
+<text x="455" y="228" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">11 ← SRCLK; 12 ← RCLK; 13 ← /OE: общие линии всех шести ИС.</text>
+<text x="455" y="253" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">14 (SER) первой ИС от U2 пин 2; 9 (QH′) каждой → 14 следующей.</text>
+<text x="455" y="278" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">QA–QH: физические выводы 15, 1, 2, 3, 4, 5, 6, 7.</text>
+<text x="455" y="303" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">На последних ИС каждого банка QF–QH (5, 6, 7) не подключены.</text>
+<text x="455" y="328" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">Подать DATA: бит 47 первым, бит 0 последним; затактировать и защёлкнуть.</text>
+<text x="455" y="353" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">ESP: активный фронт CLK/LATCH = переход HIGH → LOW (инверсия).</text>
+<path d="M408 218L440 218" stroke="#2a6c9e" stroke-width="2"/>
+<text x="44" y="411" font-family="DejaVu Sans" font-size="22" fill="#183047" font-weight="700">Гнёзда K01–K14 · соответствие в CSV</text>
+<rect x="43" y="431" width="555" height="177" rx="8" fill="#f1f6fa" stroke="#ccd9e5"/>
+<text x="58" y="460" font-family="DejaVu Sans" font-size="19" fill="#183047" font-weight="700">Модуль Traffic Light: общий анод, три катода</text>
+<text x="58" y="489" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">1: общий +5 В (к трём анодам)   •   2: катод R</text>
+<text x="58" y="514" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">3: катод Y   •   4: катод G</text>
+<text x="58" y="539" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">Каждый катод → 1,2 кΩ → отдельный Q (активный LOW).</text>
+<text x="58" y="564" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">Ток и резисторы проверить по паспорту выбранного модуля.</text>
+<text x="58" y="589" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">42 резистора, 14 четырёхжильных шлейфов.</text>
+<rect x="625" y="431" width="572" height="177" rx="8" fill="#f1f6fa" stroke="#ccd9e5"/>
+<text x="640" y="460" font-family="DejaVu Sans" font-size="19" fill="#183047" font-weight="700">Безопасный пуск и остановка</text>
+<text x="640" y="489" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">GPIO18/19 = HIGH; GPIO21/23 = LOW при запуске.</text>
+<text x="640" y="514" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">Загрузить и защёлкнуть 48 единиц (Q = HIGH = темно).</text>
+<text x="640" y="539" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">GPIO21 → HIGH только после загрузки данных.</text>
+<text x="640" y="564" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">Потеря данных: GPIO21 → LOW + кадр BLACK на дороги.</text>
+<text x="640" y="589" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">При зависании кадр дорог сам не погаснет; нужен watchdog.</text>
+<rect x="43" y="633" width="1154" height="169" rx="8" fill="#f1f6fa" stroke="#ccd9e5"/>
+<text x="58" y="662" font-family="DejaVu Sans" font-size="19" fill="#183047" font-weight="700">Подключение готовых головок</text>
+<text x="58" y="691" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">Под панелью: клеммы с указанным паспортным током, маркировка ветвей/головок, разгрузка натяжения.</text>
+<text x="58" y="716" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">Лента: припаять гибкие короткие хвосты к контактным площадкам, заизолировать. У 5-мм COB нет проверенного нами клипса.</text>
+<text x="58" y="741" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">Головки: подключить заводской шлейф к K01–K14 после проверки общего анода и выводов R/Y/G.</text>
+<text x="58" y="766" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">Ток дорог не пропускать по беспаечной макетке, через ESP32, Dupont или непроверенный малый разъём.</text>
+<text x="58" y="791" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">Сначала собрать 1 головку и 50 мм COB, проверить цвета и независимость адресов. Затем масштабировать.</text>
+</svg>

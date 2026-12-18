@@ -1,0 +1,30 @@
+{
+  "FIXED": {
+    "distinct_frames": 12,
+    "mapped_road_zones": 18,
+    "signal_heads": 14,
+    "vehicles_seen": 2,
+    "synthetic": false
+  },
+  "ADAPTIVE": {
+    "distinct_frames": 12,
+    "mapped_road_zones": 18,
+    "signal_heads": 14,
+    "vehicles_seen": 2,
+    "synthetic": false
+  },
+  "RUSH_HOUR": {
+    "distinct_frames": 12,
+    "mapped_road_zones": 18,
+    "signal_heads": 14,
+    "vehicles_seen": 3,
+    "synthetic": false
+  },
+  "TEST": {
+    "distinct_frames": 12,
+    "mapped_road_zones": 18,
+    "signal_heads": 14,
+    "vehicles_seen": 0,
+    "synthetic": true
+  }
+}

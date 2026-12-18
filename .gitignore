@@ -1,4 +1,6 @@
 .env
+.env.*
+!.env.example
 
 # Python
 .venv/
@@ -19,6 +21,15 @@ outputs/
 # SUMO logs and temp files
 *.log
 services/simulation/results/
+
+# Frontend build
+apps/web/.next/
+
+# Hardware build
+hardware/wokwi-r03/.pio/
+
+# Accidental / temporary directories
+||||||||||||||\/
 
 # OS
 .DS_Store

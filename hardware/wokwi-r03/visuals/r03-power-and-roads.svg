@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="297mm" height="209.58mm" viewBox="0 0 1240 875">
+<rect x="0" y="0" width="1240" height="875" rx="0" fill="#fff" stroke="none"/>
+<rect x="0" y="0" width="1240" height="120" rx="0" fill="#132b40" stroke="none"/>
+<text x="42" y="40" font-family="DejaVu Sans" font-size="17" fill="#99cce0" font-weight="700">PIXEL LANE  /  R03  /  600 × 600 ММ</text>
+<text x="42" y="79" font-family="DejaVu Sans" font-size="34" fill="#fff" font-weight="700">Питание и линии дорог</text>
+<text x="45" y="106" font-family="DejaVu Sans" font-size="16" fill="#d0e6f0" font-weight="400">3 раздельных выхода DATA  •  Логика 3,3 → 5 В  •  Общая земля</text>
+<path d="M42 831L1198 831" stroke="#ccd9e5" stroke-width="1"/>
+<text x="42" y="854" font-family="DejaVu Sans" font-size="14" fill="#47667c" font-weight="400">ABAYA  /  ЭЛЕКТРОМОНТАЖ  /  5 В DC</text>
+<text x="1145" y="854" font-family="DejaVu Sans" font-size="14" fill="#47667c" font-weight="400">1 / 2</text>
+<rect x="43" y="144" width="350" height="136" rx="8" fill="#f1f6fa" stroke="#ccd9e5"/>
+<text x="58" y="173" font-family="DejaVu Sans" font-size="19" fill="#183047" font-weight="700">Блок питания 5 В / 10 А</text>
+<text x="58" y="202" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">Закрытый, регулируемый 5 В DC</text>
+<text x="58" y="227" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">Штатный разъём / выход ≥10 А</text>
+<text x="58" y="252" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">Вход 230 В не заводить в макет</text>
+<rect x="445" y="144" width="336" height="136" rx="8" fill="#f1f6fa" stroke="#ccd9e5"/>
+<text x="460" y="173" font-family="DejaVu Sans" font-size="19" fill="#183047" font-weight="700">Распределение +5 В / GND</text>
+<text x="460" y="202" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">Общий ввод: медь 2 × 1,5 мм²</text>
+<text x="460" y="227" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">Распределитель ≥10 А</text>
+<text x="460" y="252" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">F0 ≤10 А, если нужен для кабеля</text>
+<rect x="833" y="144" width="364" height="136" rx="8" fill="#f1f6fa" stroke="#ccd9e5"/>
+<text x="848" y="173" font-family="DejaVu Sans" font-size="19" fill="#183047" font-weight="700">F4 · 1 А · логика</text>
+<text x="848" y="202" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">U1/U2, 6 × 74HC595 и головки</text>
+<text x="848" y="227" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">ESP32 DevKitC: питание 5V + GND</text>
+<text x="848" y="252" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">Только один источник питания ESP</text>
+<path d="M393 215L445 215" stroke="#c23b38" stroke-width="4"/>
+<path d="M781 215L833 215" stroke="#c23b38" stroke-width="4"/>
+<path d="M613 280L613 309" stroke="#c23b38" stroke-width="3"/>
+<path d="M613 309L218 309" stroke="#c23b38" stroke-width="3"/>
+<path d="M218 309L218 328" stroke="#c23b38" stroke-width="3"/>
+<rect x="43" y="328" width="362" height="154" rx="8" fill="#f1f6fa" stroke="#ccd9e5"/>
+<text x="58" y="357" font-family="DejaVu Sans" font-size="19" fill="#183047" font-weight="700">F1 · 3 А · цепь A</text>
+<text x="58" y="386" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">GPIO25 → U1 → 330 Ω → DIN</text>
+<text x="58" y="411" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">2 × 0,75 мм² к +5 В/GND секций</text>
+<text x="58" y="436" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">1000 μF / ≥10 В около первого ввода</text>
+<text x="58" y="461" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">При необходимости: питание в хвост</text>
+<path d="M613 280L613 309" stroke="#c23b38" stroke-width="3"/>
+<path d="M613 309L614 309" stroke="#c23b38" stroke-width="3"/>
+<path d="M614 309L614 328" stroke="#c23b38" stroke-width="3"/>
+<rect x="439" y="328" width="362" height="154" rx="8" fill="#f1f6fa" stroke="#ccd9e5"/>
+<text x="454" y="357" font-family="DejaVu Sans" font-size="19" fill="#183047" font-weight="700">F2 · 3 А · цепь B</text>
+<text x="454" y="386" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">GPIO26 → U1 → 330 Ω → DIN</text>
+<text x="454" y="411" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">2 × 0,75 мм² к +5 В/GND секций</text>
+<text x="454" y="436" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">1000 μF / ≥10 В около первого ввода</text>
+<text x="454" y="461" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">При необходимости: питание в хвост</text>
+<path d="M613 280L613 309" stroke="#c23b38" stroke-width="3"/>
+<path d="M613 309L1010 309" stroke="#c23b38" stroke-width="3"/>
+<path d="M1010 309L1010 328" stroke="#c23b38" stroke-width="3"/>
+<rect x="835" y="328" width="362" height="154" rx="8" fill="#f1f6fa" stroke="#ccd9e5"/>
+<text x="850" y="357" font-family="DejaVu Sans" font-size="19" fill="#183047" font-weight="700">F3 · 3 А · цепь C</text>
+<text x="850" y="386" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">GPIO27 → U1 → 330 Ω → DIN</text>
+<text x="850" y="411" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">2 × 0,75 мм² к +5 В/GND секций</text>
+<text x="850" y="436" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">1000 μF / ≥10 В около первого ввода</text>
+<text x="850" y="461" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">При необходимости: питание в хвост</text>
+<text x="45" y="516" font-family="DejaVu Sans" font-size="20" fill="#183047" font-weight="700">U1 · 74HCT14D · 5 В · два инвертора на каждый выход (DATA не инвертируется)</text>
+<text x="48" y="548" font-family="DejaVu Sans" font-size="18" fill="#183047" font-weight="400">A: GPIO25 → 1; 2 → 3; 4 → R1 (330 Ω) → DIN A.   B: GPIO26 → 5; 6 → 9; 8 → R2 → DIN B.</text>
+<text x="48" y="576" font-family="DejaVu Sans" font-size="18" fill="#183047" font-weight="400">C: GPIO27 → 11; 10 → 13; 12 → R3 → DIN C.   К каждому входу GPIO–U1: 10 кΩ на GND.</text>
+<rect x="43" y="607" width="556" height="194" rx="8" fill="#f1f6fa" stroke="#ccd9e5"/>
+<text x="58" y="636" font-family="DejaVu Sans" font-size="19" fill="#183047" font-weight="700">На каждом вырезанном отрезке</text>
+<text x="58" y="665" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">Подтвердить +5 В, GND, DIN, DOUT на реальной ленте.</text>
+<text x="58" y="690" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">DOUT → DIN следующего; рядом вести опорный GND.</text>
+<text x="58" y="715" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">Питание отрезков параллельно от своей ветви.</text>
+<text x="58" y="740" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">Не соединять +5 В после разных предохранителей.</text>
+<text x="58" y="765" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">U1 и U2: пин 14 = +5 В, 7 = GND, 100 nF между.</text>
+<rect x="627" y="607" width="570" height="194" rx="8" fill="#f1f6fa" stroke="#ccd9e5"/>
+<text x="642" y="636" font-family="DejaVu Sans" font-size="19" fill="#183047" font-weight="700">Пределы и первая проверка</text>
+<text x="642" y="665" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">8 Вт/м × 3,150 м = 25,2 Вт / 5,04 А. Запас: 5 м = 8 А.</text>
+<text x="642" y="690" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">A/B/C: по 1,050 м и 1,68 А.</text>
+<text x="642" y="715" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">Логика: резерв 1 А. Старт 60/255 (~25%); замерить белый.</text>
+<text x="642" y="740" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">Не доверять оценке FastLED при выборе БП и проводов.</text>
+<text x="642" y="765" font-family="DejaVu Sans" font-size="15" fill="#183047" font-weight="400">Проверить напряжение на дальнем конце под нагрузкой.</text>
+</svg>
