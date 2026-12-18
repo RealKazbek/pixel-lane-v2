@@ -84,9 +84,11 @@ export default function DashboardPage() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch(`${API_URL}/api/v1/networks/${network}/geojson`)
-      .then((r) => r.json())
-      .then((geo) => {
+    Promise.all([
+      fetch(`${API_URL}/api/v1/networks/${network}/geojson`).then((r) => r.json()),
+      fetch(`${API_URL}/api/v1/networks/${network}/city-context`).then((r) => r.json()).catch(() => ({ buildings: { type: "FeatureCollection", features: [] }, parks: { type: "FeatureCollection", features: [] } })),
+    ])
+      .then(([geo, ctx]) => {
         if (cancelled) return;
         const coords: [number, number][] = [];
         for (const f of geo.roads?.features || []) {
@@ -124,6 +126,16 @@ export default function DashboardPage() {
                 winterMode && winterLighting === "day" ? "#cbd5e1" : "#0b1120"
               );
             }
+            m.addSource("parks", { type: "geojson", data: ctx.parks });
+            m.addLayer({
+              id: "parks-fill",
+              type: "fill",
+              source: "parks",
+              paint: {
+                "fill-color": winterMode && winterLighting === "day" ? "#bbf7d0" : "#064e3b",
+                "fill-opacity": 0.75,
+              },
+            });
             m.addSource("roads", { type: "geojson", data: geo.roads });
             m.addLayer({
               id: "roads-casing",
@@ -143,6 +155,27 @@ export default function DashboardPage() {
               paint: {
                 "line-color": "#22c55e",
                 "line-width": ["interpolate", ["exponential", 1.5], ["zoom"], 10, 1, 14, 3.5, 17, 10],
+              },
+            });
+            m.addSource("buildings", { type: "geojson", data: ctx.buildings });
+            m.addLayer({
+              id: "buildings-3d",
+              type: "fill-extrusion",
+              source: "buildings",
+              paint: {
+                "fill-extrusion-color": [
+                  "match",
+                  ["get", "variant"],
+                  0, "#fde68a",
+                  1, "#fecaca",
+                  2, "#bfdbfe",
+                  3, "#d9f99d",
+                  4, "#e9d5ff",
+                  "#f8fafc",
+                ],
+                "fill-extrusion-height": ["get", "height"],
+                "fill-extrusion-base": 0,
+                "fill-extrusion-opacity": 0.92,
               },
             });
             m.addSource("tls", { type: "geojson", data: geo.tls });

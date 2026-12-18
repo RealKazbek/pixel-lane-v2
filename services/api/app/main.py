@@ -48,6 +48,65 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+@app.get("/api/v1/networks/{network}/city-context")
+def network_city_context(network: str) -> dict:
+    """Extract real OSM building footprints and parks from local cached .osm files."""
+    import xml.etree.ElementTree as ET
+
+    osm_dir = NET_DIR.parent / "data" / "osm"
+    osm_path = osm_dir / f"{network}.osm"
+    if not osm_path.exists():
+        osm_path = osm_dir / "almaty_city.osm"
+    if not osm_path.exists():
+        return {"buildings": {"type": "FeatureCollection", "features": []}, "parks": {"type": "FeatureCollection", "features": []}}
+
+    cache_path = Path(f"/tmp/pixel_lane_ctx_{osm_path.stem}.json")
+    if cache_path.exists():
+        return json.loads(cache_path.read_text(encoding="utf-8"))
+
+    nodes: dict[str, tuple[float, float]] = {}
+    buildings: list[dict] = []
+    parks: list[dict] = []
+
+    for event, elem in ET.iterparse(str(osm_path), events=("end",)):
+        if elem.tag == "node":
+            nodes[elem.attrib["id"]] = (float(elem.attrib["lon"]), float(elem.attrib["lat"]))
+            elem.clear()
+        elif elem.tag == "way":
+            tags = {t.attrib["k"]: t.attrib["v"] for t in elem.findall("tag")}
+            is_bldg = "building" in tags
+            is_park = tags.get("leisure") == "park" or tags.get("landuse") in ("grass", "forest", "recreation_ground")
+            if is_bldg or is_park:
+                nds = [nodes[n.attrib["ref"]] for n in elem.findall("nd") if n.attrib["ref"] in nodes]
+                if len(nds) >= 3:
+                    if nds[0] != nds[-1]:
+                        nds.append(nds[0])
+                    if is_bldg:
+                        levels = int(tags.get("building:levels", 0) or 0) if str(tags.get("building:levels", "")).isdigit() else 0
+                        height = levels * 3.5 if levels > 0 else (8 + (len(buildings) % 5) * 4)
+                        buildings.append({
+                            "type": "Feature",
+                            "properties": {"height": height, "variant": len(buildings) % 6},
+                            "geometry": {"type": "Polygon", "coordinates": [nds]},
+                        })
+                    else:
+                        parks.append({
+                            "type": "Feature",
+                            "properties": {},
+                            "geometry": {"type": "Polygon", "coordinates": [nds]},
+                        })
+            elem.clear()
+
+    result = {
+        "buildings": {"type": "FeatureCollection", "features": buildings[:3500]},
+        "parks": {"type": "FeatureCollection", "features": parks[:500]},
+    }
+    cache_path.write_text(json.dumps(result), encoding="utf-8")
+    return result
+def health() -> dict[str, str]:
+    return {"status": "ok"}
+
+
 @app.get("/api/v1/demand/profiles")
 def get_demand_profiles() -> dict:
     from services.simulation.time_demand import (
