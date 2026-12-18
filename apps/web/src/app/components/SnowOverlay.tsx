@@ -72,7 +72,7 @@ export default function SnowOverlay({ intensity }: Props) {
   return (
     <canvas
       ref={canvasRef}
-      className="pointer-events-none fixed inset-0 z-40"
+      className="pointer-events-none fixed inset-x-0 bottom-0 top-14 z-40"
       aria-hidden="true"
     />
   );

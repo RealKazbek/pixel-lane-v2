@@ -343,7 +343,7 @@ export default function Home() {
           </div>
         </div>
       )}
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-[#0f172a] px-4 py-2.5 text-sm">
+      <header className="flex h-14 flex-nowrap items-center justify-between gap-2 overflow-x-auto border-b border-slate-800 bg-[#0f172a] px-3 text-xs">
         <div className="flex items-center gap-3">
           <Activity className="h-5 w-5 text-emerald-400" />
           <span className="font-bold tracking-wide">PIXEL LANE V2</span>

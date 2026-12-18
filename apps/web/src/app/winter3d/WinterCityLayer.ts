@@ -65,16 +65,7 @@ export class WinterCityLayer implements maplibregl.CustomLayerInterface {
   }
 
   private populateCity(originLngLat: [number, number], roads: RoadGeoFeature[]): void {
-    // Ground snow plane
-    const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(6000, 6000),
-      new THREE.MeshLambertMaterial({ color: this.isNight ? 0x1e293b : 0xe2e8f0 })
-    );
-    ground.rotation.x = -Math.PI / 2;
-    ground.position.y = -0.2;
-    this.cityGroup.add(ground);
-
-    // Deterministic placement along road segments with safe setback
+    // Deterministic placement along road segments with safe setback (no gray ground plane)
     const placed = new Set<string>();
     let idx = 0;
 
@@ -149,7 +140,7 @@ export class WinterCityLayer implements maplibregl.CustomLayerInterface {
     const l = new THREE.Matrix4()
       .makeTranslation(this.origin.x, this.origin.y, this.origin.z ?? 0)
       .scale(new THREE.Vector3(this.scale, -this.scale, this.scale))
-      .multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2));
+      .multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2));
 
     this.camera.projectionMatrix = m.multiply(l);
     this.renderer.resetState();
