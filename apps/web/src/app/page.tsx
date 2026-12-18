@@ -9,7 +9,7 @@ if (typeof window !== "undefined") {
   maplibregl.setWorkerUrl("/maplibre-gl-csp-worker.js");
 }
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8002";
 const WS_URL = API_URL.replace(/^http/, "ws");
 const LOCAL_STYLE: maplibregl.StyleSpecification = {
   version: 8,
