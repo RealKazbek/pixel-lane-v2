@@ -29,6 +29,7 @@ if (typeof window !== "undefined") {
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8002";
 const WS_URL = API_URL.replace(/^http/, "ws");
 
+const ONLINE_STYLE = "https://tiles.openfreemap.org/styles/dark";
 const OFFLINE_STYLE: maplibregl.StyleSpecification = {
   version: 8,
   sources: {},
@@ -61,6 +62,7 @@ export default function DashboardPage() {
   const [simDateTime, setSimDateTime] = useState("2026-12-18T08:30");
   const [demandProfile, setDemandProfile] = useState("auto");
   const [useGui, setUseGui] = useState(false);
+  const [useOnlineBasemap, setUseOnlineBasemap] = useState(true);
   const [is3D, setIs3D] = useState(true);
   const [winterMode, setWinterMode] = useState(true);
   const [snowIntensity, setSnowIntensity] = useState<SnowIntensity>("light");
@@ -112,13 +114,28 @@ export default function DashboardPage() {
           if (!el) return;
           const m = new maplibregl.Map({
             container: el,
-            style: OFFLINE_STYLE,
+            style: useOnlineBasemap ? ONLINE_STYLE : OFFLINE_STYLE,
             center: bounds ? bounds.getCenter() : [76.9286, 43.2567],
             zoom: 12,
             pitch: is3D ? 48 : 0,
             bearing: is3D ? -15 : 0,
           });
           m.on("load", () => {
+            if (useOnlineBasemap && m.getSource("openmaptiles") && !m.getLayer("3d-buildings")) {
+              m.addLayer({
+                id: "3d-buildings",
+                source: "openmaptiles",
+                "source-layer": "building",
+                type: "fill-extrusion",
+                minzoom: 12,
+                paint: {
+                  "fill-extrusion-color": winterMode ? "#cbd5e1" : "#334155",
+                  "fill-extrusion-height": ["coalesce", ["get", "render_height"], 12],
+                  "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
+                  "fill-extrusion-opacity": 0.85,
+                },
+              });
+            }
             if (m.getLayer("bg")) {
               m.setPaintProperty(
                 "bg",
@@ -204,7 +221,7 @@ export default function DashboardPage() {
       mapsRef.current.forEach((m) => m.remove());
       mapsRef.current = [];
     };
-  }, [network, compareMode, is3D, winterMode, winterLighting]);
+  }, [network, compareMode, is3D, winterMode, winterLighting, useOnlineBasemap]);
 
   useEffect(() => {
     if (!sessionId) return;
@@ -461,6 +478,10 @@ export default function DashboardPage() {
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-2">
                   Advanced Developer Settings
                 </p>
+                <label className="flex items-center justify-between mb-2">
+                  <span className="text-slate-300">Online Basemap (OpenFreeMap)</span>
+                  <input type="checkbox" checked={useOnlineBasemap} onChange={(e) => setUseOnlineBasemap(e.target.checked)} />
+                </label>
                 <label className="flex items-center justify-between">
                   <span className="text-slate-300">SUMO GUI (Native)</span>
                   <input type="checkbox" checked={useGui} onChange={(e) => setUseGui(e.target.checked)} />
