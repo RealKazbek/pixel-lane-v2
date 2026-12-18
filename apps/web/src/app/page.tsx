@@ -62,7 +62,7 @@ export default function DashboardPage() {
   const [demandProfile, setDemandProfile] = useState("auto");
   const [useGui, setUseGui] = useState(false);
   const [is3D, setIs3D] = useState(true);
-  const [winterMode, setWinterMode] = useState(false);
+  const [winterMode, setWinterMode] = useState(true);
   const [snowIntensity, setSnowIntensity] = useState<SnowIntensity>("light");
   const [winterLighting, setWinterLighting] = useState<"day" | "night">("night");
 
@@ -401,10 +401,6 @@ export default function DashboardPage() {
                   <input type="number" value={seed} onChange={(e) => setSeed(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-slate-200" />
                 </label>
               </div>
-              <label className="flex items-center justify-between pt-2 border-t border-slate-800">
-                <span className="text-slate-300">SUMO GUI</span>
-                <input type="checkbox" checked={useGui} onChange={(e) => setUseGui(e.target.checked)} />
-              </label>
               <label className="block">
                 <span className="text-slate-400">Snow Intensity</span>
                 <select value={snowIntensity} onChange={(e) => setSnowIntensity(e.target.value as SnowIntensity)} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-slate-200">
@@ -414,6 +410,15 @@ export default function DashboardPage() {
                   <option value="heavy">Heavy</option>
                 </select>
               </label>
+              <div className="pt-3 border-t border-slate-800">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-2">
+                  Advanced Developer Settings
+                </p>
+                <label className="flex items-center justify-between">
+                  <span className="text-slate-300">SUMO GUI (Native)</span>
+                  <input type="checkbox" checked={useGui} onChange={(e) => setUseGui(e.target.checked)} />
+                </label>
+              </div>
             </div>
           </aside>
         )}
