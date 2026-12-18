@@ -231,8 +231,26 @@ export default function DashboardPage() {
         const msg = JSON.parse(ev.data);
         if (typeof msg.time_s === "number") setTimeS(msg.time_s);
         if (msg.status) setStatus(msg.status);
-        if (msg.adaptive) setAdp(msg.adaptive);
-        if (msg.fixed) setFix(msg.fixed);
+        const adpPanel = msg.panels?.adaptive ?? msg.adaptive;
+        if (adpPanel) {
+          setAdp({
+            active_vehicles: adpPanel.active_vehicles ?? 0,
+            halting_vehicles: adpPanel.total_queue ?? adpPanel.halting_vehicles ?? 0,
+            avg_wait_s: adpPanel.mean_wait_s ?? adpPanel.avg_wait_s ?? 0,
+            avg_speed_mps: adpPanel.avg_speed_mps ?? 0,
+            arrived_total: adpPanel.completed_trips ?? adpPanel.arrived_total ?? 0,
+          });
+        }
+        const fixPanel = msg.panels?.fixed ?? msg.fixed;
+        if (fixPanel) {
+          setFix({
+            active_vehicles: fixPanel.active_vehicles ?? 0,
+            halting_vehicles: fixPanel.total_queue ?? fixPanel.halting_vehicles ?? 0,
+            avg_wait_s: fixPanel.mean_wait_s ?? fixPanel.avg_wait_s ?? 0,
+            avg_speed_mps: fixPanel.avg_speed_mps ?? 0,
+            arrived_total: fixPanel.completed_trips ?? fixPanel.arrived_total ?? 0,
+          });
+        }
       } catch { /* ignore */ }
     };
     return () => ws.close();
