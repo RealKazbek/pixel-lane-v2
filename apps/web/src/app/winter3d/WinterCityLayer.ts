@@ -1,7 +1,6 @@
 import * as maplibregl from "maplibre-gl";
 import * as THREE from "three";
 import {
-  createBuildingMesh,
   createChristmasTree,
   createPineTree,
   createSharedMaterials,
@@ -97,24 +96,19 @@ export class WinterCityLayer implements maplibregl.CustomLayerInterface {
           if (placed.has(cellKey)) continue;
           placed.add(cellKey);
 
-          if (idx % 9 === 0 && this.showDecor) {
+          if (idx % 12 === 0 && this.showDecor) {
             const tree = createChristmasTree(this.mats);
             tree.position.set(px, 0, pz);
             this.cityGroup.add(tree);
-          } else if (idx % 7 === 0 && this.showDecor) {
+          } else if (idx % 16 === 0 && this.showDecor) {
             const pine = createPineTree(this.mats);
             pine.position.set(px, 0, pz);
             this.cityGroup.add(pine);
-            if (idx % 14 === 0) {
+            if (idx % 32 === 0) {
               const sm = createSnowman(this.mats);
               sm.position.set(px + 4, 0, pz + 2);
               this.cityGroup.add(sm);
             }
-          } else {
-            const b = createBuildingMesh(idx, this.mats, this.isNight);
-            b.position.set(px, 0, pz);
-            b.rotation.y = Math.atan2(dx, dz);
-            this.cityGroup.add(b);
           }
           idx++;
           if (idx > 450) return; // Performance budget for smooth 60fps
