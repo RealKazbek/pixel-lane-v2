@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import * as maplibregl from "maplibre-gl";
+import SnowOverlay, { SnowIntensity } from "./components/SnowOverlay";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { Play, Pause, Square, Activity, Info, Maximize2, Minimize2, RotateCcw, MonitorPlay } from "lucide-react";
 
@@ -50,6 +51,33 @@ export default function Home() {
   const [speed, setSpeed] = useState(10);
   const [simDateTime, setSimDateTime] = useState("2026-12-18T08:30");
   const [demandProfile, setDemandProfile] = useState("auto");
+  const [winterMode, setWinterMode] = useState(false);
+  const [snowIntensity, setSnowIntensity] = useState<SnowIntensity>("light");
+  const [holidayDecor, setHolidayDecor] = useState(true);
+  const [winterLighting, setWinterLighting] = useState<"auto" | "day" | "night">("auto");
+  const [showWinterMenu, setShowWinterMenu] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("pixel_lane_winter");
+      if (saved) {
+        const p = JSON.parse(saved);
+        if (typeof p.winterMode === "boolean") setWinterMode(p.winterMode);
+        if (p.snowIntensity) setSnowIntensity(p.snowIntensity);
+        if (typeof p.holidayDecor === "boolean") setHolidayDecor(p.holidayDecor);
+        if (p.winterLighting) setWinterLighting(p.winterLighting);
+      }
+    } catch { /* ignore */ }
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        "pixel_lane_winter",
+        JSON.stringify({ winterMode, snowIntensity, holidayDecor, winterLighting })
+      );
+    } catch { /* ignore */ }
+  }, [winterMode, snowIntensity, holidayDecor, winterLighting]);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [paused, setPaused] = useState(false);
   const [status, setStatus] = useState("idle");
@@ -272,7 +300,41 @@ export default function Home() {
   const waitDiff = fix && adp && fix.mean_wait_s > 0 ? (((adp.mean_wait_s - fix.mean_wait_s) / fix.mean_wait_s) * 100).toFixed(1) : null;
 
   return (
-    <div className="flex h-screen flex-col bg-[#090d16] text-slate-100">
+    <div className={`flex h-screen flex-col text-slate-100 ${winterMode && winterLighting === "day" ? "bg-slate-900" : "bg-[#090d16]"}`}>
+      {winterMode && <SnowOverlay intensity={snowIntensity} />}
+      {showWinterMenu && (
+        <div className="fixed right-4 top-16 z-50 w-64 rounded-xl border border-sky-800/70 bg-slate-900/95 p-3 text-xs shadow-xl backdrop-blur">
+          <div className="mb-2 flex items-center justify-between font-semibold text-sky-200">
+            <span>❄️ Winter Edition</span>
+            <button onClick={() => setWinterMode(!winterMode)} className={`rounded px-2 py-0.5 ${winterMode ? "bg-sky-600 text-white" : "bg-slate-700 text-slate-300"}`}>
+              {winterMode ? "ON" : "OFF"}
+            </button>
+          </div>
+          <div className="space-y-2">
+            <label className="flex items-center justify-between">
+              <span className="text-slate-400">Снег:</span>
+              <select value={snowIntensity} onChange={(e) => setSnowIntensity(e.target.value as SnowIntensity)} className="rounded bg-slate-800 px-2 py-1 text-slate-200">
+                <option value="off">Выкл</option>
+                <option value="light">Легкий</option>
+                <option value="medium">Средний</option>
+                <option value="heavy">Сильный</option>
+              </select>
+            </label>
+            <label className="flex items-center justify-between">
+              <span className="text-slate-400">Декор (ёлки/снеговики):</span>
+              <input type="checkbox" checked={holidayDecor} onChange={(e) => setHolidayDecor(e.target.checked)} />
+            </label>
+            <label className="flex items-center justify-between">
+              <span className="text-slate-400">Освещение:</span>
+              <select value={winterLighting} onChange={(e) => setWinterLighting(e.target.value as "auto" | "day" | "night")} className="rounded bg-slate-800 px-2 py-1 text-slate-200">
+                <option value="auto">Авто</option>
+                <option value="day">День</option>
+                <option value="night">Ночь</option>
+              </select>
+            </label>
+          </div>
+        </div>
+      )}
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-[#0f172a] px-4 py-2.5 text-sm">
         <div className="flex items-center gap-3">
           <Activity className="h-5 w-5 text-emerald-400" />
@@ -344,6 +406,9 @@ export default function Home() {
               <option value="weekend">Выходные</option>
               <option value="night">Ночь (0.15x)</option>
             </select>
+            <button onClick={() => setShowWinterMenu(!showWinterMenu)} className={`h-9 rounded border px-2.5 text-xs ${winterMode ? "border-sky-500 bg-sky-900/50 text-sky-200" : "border-slate-700 bg-slate-800 hover:bg-slate-700"}`}>
+              ❄️ Зима {winterMode ? "Вкл" : "Выкл"}
+            </button>
             <button onClick={() => setUseGui(!useGui)} className={`h-9 rounded border px-2.5 ${useGui ? "border-emerald-600 bg-emerald-900/50 text-emerald-200" : "border-slate-700 bg-slate-800 hover:bg-slate-700"}`}>
               {useGui ? "SUMO GUI: Вкл" : "SUMO GUI: Выкл"}
             </button>
