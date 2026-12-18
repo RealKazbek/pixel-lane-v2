@@ -20,7 +20,7 @@ import {
   X,
 } from "lucide-react";
 import SnowOverlay, { SnowIntensity } from "./components/SnowOverlay";
-import { WinterCityLayer, RoadGeoFeature } from "./winter3d/WinterCityLayer";
+import { WinterCityLayer, RoadGeoFeature, ParkGeoFeature } from "./winter3d/WinterCityLayer";
 
 if (typeof window !== "undefined") {
   maplibregl.setWorkerUrl("/maplibre-gl-csp-worker.js");
@@ -33,7 +33,7 @@ const ONLINE_STYLE = "https://tiles.openfreemap.org/styles/dark";
 const OFFLINE_STYLE: maplibregl.StyleSpecification = {
   version: 8,
   sources: {},
-  layers: [{ id: "bg", type: "background", paint: { "background-color": "#0b1120" } }],
+  layers: [{ id: "bg", type: "background", paint: { "background-color": "#0e172a" } }],
 };
 
 interface SimMetrics {
@@ -87,8 +87,15 @@ export default function DashboardPage() {
   useEffect(() => {
     let cancelled = false;
     Promise.all([
-      fetch(`${API_URL}/api/v1/networks/${network}/geojson`).then((r) => r.json()),
-      fetch(`${API_URL}/api/v1/networks/${network}/city-context`).then((r) => r.json()).catch(() => ({ buildings: { type: "FeatureCollection", features: [] }, parks: { type: "FeatureCollection", features: [] } })),
+      fetch(`${API_URL}/api/v1/networks/${network}/geojson`)
+        .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`geojson ${r.status}`))))
+        .catch((err) => {
+          console.error("Failed to load geojson:", err);
+          return { roads: { type: "FeatureCollection", features: [] }, tls: { type: "FeatureCollection", features: [] } };
+        }),
+      fetch(`${API_URL}/api/v1/networks/${network}/city-context`)
+        .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`city-context ${r.status}`))))
+        .catch(() => ({ buildings: { type: "FeatureCollection", features: [] }, parks: { type: "FeatureCollection", features: [] } })),
     ])
       .then(([geo, ctx]) => {
         if (cancelled) return;
@@ -121,6 +128,27 @@ export default function DashboardPage() {
             bearing: is3D ? -15 : 0,
           });
           m.on("load", () => {
+            if (winterMode) {
+              const styleLayers = m.getStyle()?.layers || [];
+              for (const layer of styleLayers) {
+                if (layer.type === "background") {
+                  m.setPaintProperty(
+                    layer.id,
+                    "background-color",
+                    winterLighting === "day" ? "#cbd5e1" : "#0e172a"
+                  );
+                } else if (
+                  layer.type === "fill" &&
+                  /park|grass|wood|forest|green/i.test(layer.id)
+                ) {
+                  m.setPaintProperty(
+                    layer.id,
+                    "fill-color",
+                    winterLighting === "day" ? "#bbf7d0" : "#1e3a4c"
+                  );
+                }
+              }
+            }
             if (useOnlineBasemap && m.getSource("openmaptiles") && !m.getLayer("3d-buildings")) {
               m.addLayer({
                 id: "3d-buildings",
@@ -129,7 +157,11 @@ export default function DashboardPage() {
                 type: "fill-extrusion",
                 minzoom: 12,
                 paint: {
-                  "fill-extrusion-color": winterMode ? "#cbd5e1" : "#334155",
+                  "fill-extrusion-color": winterMode
+                    ? winterLighting === "night"
+                      ? "#1e293b"
+                      : "#cbd5e1"
+                    : "#334155",
                   "fill-extrusion-height": ["coalesce", ["get", "render_height"], 12],
                   "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
                   "fill-extrusion-opacity": 0.85,
@@ -140,7 +172,7 @@ export default function DashboardPage() {
               m.setPaintProperty(
                 "bg",
                 "background-color",
-                winterMode && winterLighting === "day" ? "#cbd5e1" : "#0b1120"
+                winterMode && winterLighting === "day" ? "#cbd5e1" : "#0e172a"
               );
             }
             m.addSource("parks", { type: "geojson", data: ctx.parks });
@@ -149,7 +181,7 @@ export default function DashboardPage() {
               type: "fill",
               source: "parks",
               paint: {
-                "fill-color": winterMode && winterLighting === "day" ? "#bbf7d0" : "#064e3b",
+                "fill-color": winterMode && winterLighting === "day" ? "#bbf7d0" : "#1e3a4c",
                 "fill-opacity": 0.75,
               },
             });
@@ -180,16 +212,27 @@ export default function DashboardPage() {
               type: "fill-extrusion",
               source: "buildings",
               paint: {
-                "fill-extrusion-color": [
-                  "match",
-                  ["get", "variant"],
-                  0, "#fde68a",
-                  1, "#fecaca",
-                  2, "#bfdbfe",
-                  3, "#d9f99d",
-                  4, "#e9d5ff",
-                  "#f8fafc",
-                ],
+                "fill-extrusion-color": winterMode && winterLighting === "night"
+                  ? [
+                      "match",
+                      ["get", "variant"],
+                      0, "#1e293b",
+                      1, "#24344d",
+                      2, "#2a3f5f",
+                      3, "#1b2838",
+                      4, "#283852",
+                      "#1e293b",
+                    ]
+                  : [
+                      "match",
+                      ["get", "variant"],
+                      0, "#fde68a",
+                      1, "#fecaca",
+                      2, "#bfdbfe",
+                      3, "#d9f99d",
+                      4, "#e9d5ff",
+                      "#f8fafc",
+                    ],
                 "fill-extrusion-height": ["get", "height"],
                 "fill-extrusion-base": 0,
                 "fill-extrusion-opacity": 0.92,
@@ -207,14 +250,22 @@ export default function DashboardPage() {
             }
             if (winterMode && bounds && geo.roads?.features?.length) {
               const c = bounds.getCenter();
-              const wLayer = new WinterCityLayer([c.lng, c.lat], geo.roads.features as RoadGeoFeature[], winterLighting === "night", true);
+              const wLayer = new WinterCityLayer(
+                [c.lng, c.lat],
+                geo.roads.features as RoadGeoFeature[],
+                winterLighting === "night",
+                true,
+                (ctx.parks?.features || []) as ParkGeoFeature[]
+              );
               m.addLayer(wLayer, "roads-line");
             }
           });
           mapsRef.current.push(m);
         });
       })
-      .catch(() => {});
+      .catch((err) => {
+        console.error("Map initialization failed:", err);
+      });
 
     return () => {
       cancelled = true;

@@ -22,3 +22,5 @@ services/simulation/results/
 
 # OS
 .DS_Store
+node_modules/
+*.tsbuildinfo

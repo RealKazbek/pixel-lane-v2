@@ -167,7 +167,21 @@ class SimulationManager:
                                         "greens": greens,
                                         "reason": plan.phases[0].reason if plan.phases else "",
                                         "state": conn.trafficlight.getRedYellowGreenState(tid),
+                                        "phase": conn.trafficlight.getPhase(tid),
                                     }
+                        for tid in execs[a]:
+                            st_now = conn.trafficlight.getRedYellowGreenState(tid)
+                            ph_now = conn.trafficlight.getPhase(tid)
+                            if tid not in tls_decisions[a]:
+                                tls_decisions[a][tid] = {
+                                    "greens": {},
+                                    "reason": "fixed" if a == "fixed" else "initial",
+                                    "state": st_now,
+                                    "phase": ph_now,
+                                }
+                            else:
+                                tls_decisions[a][tid]["state"] = st_now
+                                tls_decisions[a][tid]["phase"] = ph_now
 
                     # Stream edge-level 2GIS congestion without individual vehicle markers
                     frame_panels: Dict[str, Any] = {}

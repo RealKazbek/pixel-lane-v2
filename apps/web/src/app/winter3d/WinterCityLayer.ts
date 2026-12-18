@@ -15,6 +15,13 @@ export interface RoadGeoFeature {
   };
 }
 
+export interface ParkGeoFeature {
+  geometry?: {
+    type: string;
+    coordinates: number[][][];
+  };
+}
+
 export class WinterCityLayer implements maplibregl.CustomLayerInterface {
   id = "winter-3d-city";
   type: "custom" = "custom";
@@ -28,6 +35,7 @@ export class WinterCityLayer implements maplibregl.CustomLayerInterface {
   private scale: number;
   private mats: SharedMaterials;
   private ambientLight: THREE.AmbientLight;
+  private hemiLight: THREE.HemisphereLight;
   private dirLight: THREE.DirectionalLight;
   private isNight: boolean;
   private showDecor: boolean;
@@ -37,7 +45,8 @@ export class WinterCityLayer implements maplibregl.CustomLayerInterface {
     centerLngLat: [number, number],
     roads: RoadGeoFeature[],
     isNight: boolean,
-    showDecor: boolean
+    showDecor: boolean,
+    parks: ParkGeoFeature[] = []
   ) {
     this.origin = maplibregl.MercatorCoordinate.fromLngLat(centerLngLat, 0);
     this.scale = this.origin.meterInMercatorCoordinateUnits();
@@ -45,15 +54,21 @@ export class WinterCityLayer implements maplibregl.CustomLayerInterface {
     this.isNight = isNight;
     this.showDecor = showDecor;
 
-    this.ambientLight = new THREE.AmbientLight(0xffffff, isNight ? 0.35 : 0.75);
-    this.dirLight = new THREE.DirectionalLight(isNight ? 0x93c5fd : 0xfffbeb, isNight ? 0.45 : 0.95);
+    this.ambientLight = new THREE.AmbientLight(isNight ? 0xffe4b5 : 0xffffff, isNight ? 0.38 : 0.75);
+    this.hemiLight = new THREE.HemisphereLight(
+      isNight ? 0x93c5fd : 0xe0f2fe,
+      isNight ? 0x1e293b : 0x64748b,
+      isNight ? 0.45 : 0.55
+    );
+    this.dirLight = new THREE.DirectionalLight(isNight ? 0xbfdbfe : 0xfffbeb, isNight ? 0.55 : 0.95);
     this.dirLight.position.set(120, 220, 150);
 
     this.scene.add(this.ambientLight);
+    this.scene.add(this.hemiLight);
     this.scene.add(this.dirLight);
     this.scene.add(this.cityGroup);
 
-    this.populateCity(centerLngLat, roads);
+    this.populateCity(centerLngLat, roads, parks);
   }
 
   private lngLatToMeters(lng: number, lat: number, originLngLat: [number, number]): [number, number] {
@@ -63,8 +78,35 @@ export class WinterCityLayer implements maplibregl.CustomLayerInterface {
     return [dx, dz];
   }
 
-  private populateCity(originLngLat: [number, number], roads: RoadGeoFeature[]): void {
-    // Deterministic placement along road segments with safe setback (no gray ground plane)
+  private populateCity(
+    originLngLat: [number, number],
+    roads: RoadGeoFeature[],
+    parks: ParkGeoFeature[]
+  ): void {
+    // 1. Place stylized glowing Christmas trees in key park centroids (sparse for 60fps)
+    if (this.showDecor && parks.length > 0) {
+      let parkTrees = 0;
+      for (const park of parks) {
+        if (parkTrees >= 16) break;
+        const ring = park.geometry?.coordinates?.[0];
+        if (!ring || ring.length < 3) continue;
+        let sumLng = 0;
+        let sumLat = 0;
+        for (const [lng, lat] of ring) {
+          sumLng += lng;
+          sumLat += lat;
+        }
+        const [px, pz] = this.lngLatToMeters(sumLng / ring.length, sumLat / ring.length, originLngLat);
+        const tree = createChristmasTree(this.mats);
+        tree.position.set(px, 0, pz);
+        tree.scale.setScalar(1.35);
+        this.cityGroup.add(tree);
+        parkTrees++;
+      }
+    }
+
+    // 2. Collect street lamp positions along roads
+    const lampPositions: [number, number][] = [];
     const placed = new Set<string>();
     let idx = 0;
 
@@ -87,6 +129,11 @@ export class WinterCityLayer implements maplibregl.CustomLayerInterface {
         const nz = dx / len;
         const mx = (x1 + x2) / 2;
         const mz = (z1 + z2) / 2;
+        const angle = Math.atan2(dx, dz);
+
+        if (this.showDecor && lampPositions.length < 320 && idx % 3 === 0) {
+          lampPositions.push([mx + nx * 6, mz + nz * 6]);
+        }
 
         // Place on both sides of the road with 22m setback
         for (const side of [-1, 1]) {
@@ -96,24 +143,45 @@ export class WinterCityLayer implements maplibregl.CustomLayerInterface {
           if (placed.has(cellKey)) continue;
           placed.add(cellKey);
 
-          if (idx % 12 === 0 && this.showDecor) {
+          if (idx % 14 === 0 && this.showDecor) {
             const tree = createChristmasTree(this.mats);
             tree.position.set(px, 0, pz);
             this.cityGroup.add(tree);
-          } else if (idx % 16 === 0 && this.showDecor) {
+          } else if (idx % 18 === 0 && this.showDecor) {
             const pine = createPineTree(this.mats);
             pine.position.set(px, 0, pz);
             this.cityGroup.add(pine);
-            if (idx % 32 === 0) {
+            if (idx % 36 === 0) {
               const sm = createSnowman(this.mats);
               sm.position.set(px + 4, 0, pz + 2);
               this.cityGroup.add(sm);
             }
           }
           idx++;
-          if (idx > 450) return; // Performance budget for smooth 60fps
+          if (idx > 480) break;
         }
+        if (idx > 480) break;
       }
+      if (idx > 480) break;
+    }
+
+    // 3. Instanced warm golden-amber street lamp glow points
+    if (lampPositions.length > 0) {
+      const lampGeo = new THREE.SphereGeometry(1.4, 8, 8);
+      const lampMat = new THREE.MeshBasicMaterial({
+        color: this.isNight ? 0xfbbf24 : 0xfde68a,
+        transparent: true,
+        opacity: this.isNight ? 0.9 : 0.5,
+      });
+      const lamps = new THREE.InstancedMesh(lampGeo, lampMat, lampPositions.length);
+      const dummy = new THREE.Object3D();
+      lampPositions.forEach(([lx, lz], i) => {
+        dummy.position.set(lx, 5.5, lz);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        lamps.setMatrixAt(i, dummy.matrix);
+      });
+      this.cityGroup.add(lamps);
     }
   }
 
