@@ -304,7 +304,7 @@ export default function DashboardPage() {
         </div>
 
         <div className="flex items-center gap-2">
-          <button onClick={startSim} title="Start Simulation" className="flex h-8 items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 font-medium text-white transition">
+          <button onClick={startSim} disabled={status === "running" || status === "INITIALIZING_SUMO"} title="Start Simulation" className="flex h-8 items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 px-3 font-medium text-white transition">
             <Play className="h-3.5 w-3.5" /> Start
           </button>
           <button onClick={togglePause} disabled={!sessionId} title="Pause / Resume" className="flex h-8 items-center gap-1 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 px-2.5 text-slate-200 border border-slate-700">
