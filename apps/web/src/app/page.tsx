@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as maplibregl from "maplibre-gl";
 import SnowOverlay, { SnowIntensity } from "./components/SnowOverlay";
+import { WinterCityLayer, RoadGeoFeature } from "./winter3d/WinterCityLayer";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { Play, Pause, Square, Activity, Info, Maximize2, Minimize2, RotateCcw, MonitorPlay } from "lucide-react";
 
@@ -198,6 +199,13 @@ export default function Home() {
           m.on("style.load", () => {
             if (bounds) m.fitBounds(bounds, { padding: 36, duration: 0, pitch: is3D ? 48 : 0, bearing: is3D ? -15 : 0 });
             addSimLayers(m);
+            if (winterMode && bounds && geo?.roads?.features?.length) {
+              const c = bounds.getCenter();
+              const isNightMode = winterLighting === "night";
+              const wLayer = new WinterCityLayer([c.lng, c.lat], geo.roads.features as RoadGeoFeature[], isNightMode, holidayDecor);
+              if (m.getLayer("roads-line")) m.addLayer(wLayer, "roads-line");
+              else m.addLayer(wLayer);
+            }
           });
           m.on("click", "tls-pts", (e: maplibregl.MapLayerMouseEvent) => {
             const tid = e.features?.[0]?.properties?.tls_id;
