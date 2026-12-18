@@ -140,7 +140,7 @@ export class WinterCityLayer implements maplibregl.CustomLayerInterface {
     const l = new THREE.Matrix4()
       .makeTranslation(this.origin.x, this.origin.y, this.origin.z ?? 0)
       .scale(new THREE.Vector3(this.scale, -this.scale, this.scale))
-      .multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2));
+      .multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2));
 
     this.camera.projectionMatrix = m.multiply(l);
     this.renderer.resetState();

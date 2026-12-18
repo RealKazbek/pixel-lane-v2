@@ -126,6 +126,13 @@ export default function DashboardPage() {
             }
             m.addSource("roads", { type: "geojson", data: geo.roads });
             m.addLayer({
+              id: "roads-casing",
+              type: "line",
+              source: "roads",
+              layout: { "line-cap": "round", "line-join": "round" },
+              paint: { "line-color": "#0f172a", "line-width": 5.5 },
+            });
+            m.addLayer({
               id: "roads-line",
               type: "line",
               source: "roads",
@@ -364,6 +371,7 @@ export default function DashboardPage() {
                 <span className="text-slate-400">Road Network</span>
                 <select value={network} onChange={(e) => setNetwork(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-slate-200">
                   <option value="almaty_city">Almaty City (142 TLS)</option>
+                  <option value="almaty_full">Almaty Full (All 8 Districts)</option>
                   <option value="almaty_district">Almaty District</option>
                   <option value="almaty_corridor">Almaty Corridor</option>
                   <option value="grid3x3">Grid 3x3</option>
