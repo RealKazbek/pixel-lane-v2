@@ -29,6 +29,14 @@ class StartSimRequest(BaseModel):
     seed: int = 42
     speed_multiplier: float = 5.0
     use_gui: bool = False
+    start_datetime: str | None = None
+    demand_profile: str = "auto"
+    warmup_s: int = 0
+
+
+class DemandImportRequest(BaseModel):
+    format: str = "json"  # json | csv
+    content: str
 
 
 class SpeedRequest(BaseModel):
@@ -38,6 +46,40 @@ class SpeedRequest(BaseModel):
 @app.get("/api/v1/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.get("/api/v1/demand/profiles")
+def get_demand_profiles() -> dict:
+    from services.simulation.time_demand import (
+        WEEKDAY_HOURLY_PROFILE,
+        WEEKEND_HOURLY_PROFILE,
+        get_demand_multiplier,
+        parse_almaty_datetime,
+    )
+    now_almaty = parse_almaty_datetime(None)
+    return {
+        "timezone": "Asia/Almaty",
+        "current_almaty_time": now_almaty.isoformat(),
+        "current_multiplier": get_demand_multiplier(now_almaty, "auto"),
+        "weekday_hourly": WEEKDAY_HOURLY_PROFILE,
+        "weekend_hourly": WEEKEND_HOURLY_PROFILE,
+    }
+
+
+@app.post("/api/v1/demand/import")
+def import_historical_demand(req: DemandImportRequest) -> dict:
+    from services.simulation.time_demand import (
+        parse_historical_demand_csv,
+        parse_historical_demand_json,
+    )
+    if req.format == "csv":
+        slots = parse_historical_demand_csv(req.content)
+    else:
+        slots = parse_historical_demand_json(req.content)
+    return {
+        "imported_count": len(slots),
+        "slots": [{"timestamp": s.timestamp_iso, "multiplier": s.multiplier, "origin": s.data_origin} for s in slots],
+    }
 
 
 @app.get("/api/v1/networks/{network}/geojson")

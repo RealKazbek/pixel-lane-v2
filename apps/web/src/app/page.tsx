@@ -48,6 +48,8 @@ export default function Home() {
   const [mode, setMode] = useState("compare");
   const [viewMode, setViewMode] = useState<"split" | "fixed" | "adaptive">("split");
   const [speed, setSpeed] = useState(10);
+  const [simDateTime, setSimDateTime] = useState("2026-12-18T08:30");
+  const [demandProfile, setDemandProfile] = useState("auto");
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [paused, setPaused] = useState(false);
   const [status, setStatus] = useState("idle");
@@ -238,7 +240,7 @@ export default function Home() {
     const res = await fetch(`${API_URL}/api/v1/simulation/start`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ network, difficulty, mode, duration_s: 3600, speed_multiplier: speed, use_gui: useGui }),
+      body: JSON.stringify({ network, difficulty, mode, duration_s: 3600, speed_multiplier: speed, use_gui: useGui, start_datetime: simDateTime, demand_profile: demandProfile }),
     });
     const data = await res.json();
     setSessionId(data.session_id);
@@ -318,9 +320,29 @@ export default function Home() {
             </select>
             <select value={speed} onChange={(e) => setSpeed(Number(e.target.value))} className="h-9 rounded border border-slate-700 bg-slate-800 px-2.5">
               <option value={1}>1x</option>
+              <option value={2}>2x</option>
               <option value={5}>5x</option>
               <option value={10}>10x</option>
-              <option value={50}>Макс.</option>
+              <option value={50}>Max (50x)</option>
+            </select>
+            <input
+              type="datetime-local"
+              value={simDateTime}
+              onChange={(e) => setSimDateTime(e.target.value)}
+              title="Виртуальное время старта (Asia/Almaty)"
+              className="h-9 rounded border border-slate-700 bg-slate-800 px-2 text-xs text-slate-200"
+            />
+            <select
+              value={demandProfile}
+              onChange={(e) => setDemandProfile(e.target.value)}
+              title="Профиль спроса (Synthetic)"
+              className="h-9 rounded border border-slate-700 bg-slate-800 px-2 text-xs text-slate-200"
+            >
+              <option value="auto">Профиль: Авто (Asia/Almaty)</option>
+              <option value="morning_rush">Утренний час пик (1.35x)</option>
+              <option value="evening_rush">Вечерний час пик (1.45x)</option>
+              <option value="weekend">Выходные</option>
+              <option value="night">Ночь (0.15x)</option>
             </select>
             <button onClick={() => setUseGui(!useGui)} className={`h-9 rounded border px-2.5 ${useGui ? "border-emerald-600 bg-emerald-900/50 text-emerald-200" : "border-slate-700 bg-slate-800 hover:bg-slate-700"}`}>
               {useGui ? "SUMO GUI: Вкл" : "SUMO GUI: Выкл"}
